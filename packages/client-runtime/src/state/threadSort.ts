@@ -141,10 +141,16 @@ export function getThreadSortTimestamp(
 function activeThreadAnchorTimestampMs(thread: {
   readonly createdAt: string;
   readonly unsettledAt?: string | null | undefined;
+  readonly updatedAt?: string | null | undefined;
+  readonly latestUserMessageAt?: string | null | undefined;
 }): number {
+  // New activity lifts a thread even when it was never settled: without this a
+  // long-running thread keeps its creation anchor and edited threads stay put.
   return Math.max(
     toSortableTimestamp(thread.createdAt) ?? 0,
     toSortableTimestamp(thread.unsettledAt ?? undefined) ?? 0,
+    toSortableTimestamp(thread.updatedAt ?? undefined) ?? 0,
+    toSortableTimestamp(thread.latestUserMessageAt ?? undefined) ?? 0,
   );
 }
 
@@ -266,6 +272,8 @@ const IMPLIED_KEY_MAX_MS = 26 ** IMPLIED_KEY_WIDTH - 1;
 export function activeThreadSortKey(thread: {
   readonly createdAt: string;
   readonly unsettledAt?: string | null | undefined;
+  readonly updatedAt?: string | null | undefined;
+  readonly latestUserMessageAt?: string | null | undefined;
   readonly activeOrderKey?: string | null | undefined;
 }): string {
   if (thread.activeOrderKey != null) return thread.activeOrderKey;
@@ -286,6 +294,8 @@ export function sortActiveThreadsByOrderKey<
     readonly id: string;
     readonly createdAt: string;
     readonly unsettledAt?: string | null | undefined;
+    readonly updatedAt?: string | null | undefined;
+    readonly latestUserMessageAt?: string | null | undefined;
     readonly activeOrderKey?: string | null | undefined;
     readonly environmentId?: string | undefined;
   },

@@ -169,7 +169,12 @@ function ProviderHeader(props: {
       {props.nested ? null : props.icon !== undefined ? (
         props.icon
       ) : (
-        <ProviderIcon iconUrl={props.iconUrl} provider={props.driver} size={15} />
+        <ProviderIcon
+          displayName={props.label}
+          iconUrl={props.iconUrl}
+          provider={props.driver}
+          size={15}
+        />
       )}
       {props.detail ? (
         <View className="min-w-0 flex-1 py-1">

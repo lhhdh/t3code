@@ -91,6 +91,7 @@ export function ModelRowContent(
               />
             ) : (
               <ProviderIcon
+                displayName={props.option.providerLabel}
                 iconUrl={props.option.providerIconUrl}
                 provider={props.option.providerDriver}
                 size={16}

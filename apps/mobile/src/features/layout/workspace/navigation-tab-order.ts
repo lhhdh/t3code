@@ -72,8 +72,12 @@ export function moveNavigationTab(
   return order;
 }
 
+/** Fork default: only threads stay in the tab bar; the rest are opt-in from Settings. */
+export const DEFAULT_HIDDEN_NAVIGATION_TABS = ["pullRequests", "issues", "usage"] as const;
+
 export function resolveHiddenNavigationTabs(saved?: readonly unknown[]): readonly NavigationTab[] {
-  return [...new Set(saved?.filter(isNavigationTab) ?? [])];
+  if (saved === undefined) return [...DEFAULT_HIDDEN_NAVIGATION_TABS];
+  return [...new Set(saved.filter(isNavigationTab))];
 }
 
 export function toggleNavigationTabVisibility(

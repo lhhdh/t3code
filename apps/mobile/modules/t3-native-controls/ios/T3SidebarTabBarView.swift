@@ -17,7 +17,7 @@ private final class WorkspaceTabBar: UITabBar {
       return abs(size.width - $0.bounds.width) < 1 && abs(size.height - $0.bounds.height) < 1
     }
     let row = buttons.reduce(CGRect.null) { $0.union(convert($1.bounds, from: $1)) }
-    if !row.isNull { onContentLayout?(row) }
+    onContentLayout?(row)
   }
 
   override func safeAreaInsetsDidChange() {
@@ -33,9 +33,10 @@ private final class WorkspaceTabBar: UITabBar {
   }
 }
 
-final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
+final class T3SidebarTabBarView: ExpoView, UITabBarDelegate, UIContextMenuInteractionDelegate {
   let onSelectionChange = EventDispatcher()
   let onCompose = EventDispatcher()
+  let onComposeAction = EventDispatcher()
   private let tabBar = WorkspaceTabBar()
   private let composeButton = UIButton(type: .system)
   private lazy var tabBarTrailing = tabBar.trailingAnchor.constraint(equalTo: trailingAnchor)
@@ -85,12 +86,47 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     // instead of estimating their position from a second set of safe-area updates.
     tabBar.onContentLayout = { [weak self] frame in self?.layoutCompose(alongside: frame) }
     composeButton.accessibilityLabel = "New chat"
+    composeButton.addInteraction(UIContextMenuInteraction(delegate: self))
     composeButton.addAction(UIAction { [weak self] _ in self?.onCompose() }, for: .touchUpInside)
     composeButton.isHidden = true
+    composeButton.translatesAutoresizingMaskIntoConstraints = false
     addSubview(composeButton)
     configureCompose()
+    // Fork: with no tab row the button is anchored to the safe area, so late or
+    // mid-layout bounds can never push it off the screen edge.
+    NSLayoutConstraint.activate([
+      // 56pt: the size the stock bar used. Sits above the home indicator, inside the
+      // display's corner arc (R≈55) with the right edge matching the header inset.
+      composeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
+      composeButton.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -28),
+      composeButton.widthAnchor.constraint(equalToConstant: 56),
+      composeButton.heightAnchor.constraint(equalToConstant: 56),
+    ])
     prepareItems()
     updateItems()
+  }
+
+  private func composeMenu() -> UIMenu {
+    UIMenu(children: [
+      UIAction(title: "New chat", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in
+        self?.onComposeAction(["action": "compose"])
+      },
+      UIAction(title: "New folder", image: UIImage(systemName: "folder.badge.plus")) { [weak self] _ in
+        self?.onComposeAction(["action": "folder"])
+      },
+      UIAction(title: "Settings", image: UIImage(systemName: "gearshape")) { [weak self] _ in
+        self?.onComposeAction(["action": "settings"])
+      },
+    ])
+  }
+
+  func contextMenuInteraction(
+    _ interaction: UIContextMenuInteraction,
+    configurationForMenuAtLocation location: CGPoint
+  ) -> UIContextMenuConfiguration? {
+    return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+      self?.composeMenu()
+    }
   }
 
   private func configureCompose() {
@@ -134,11 +170,19 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
       item.tag = index
       return item
     }
+    // Fork: with no tab items the bar itself has nothing to draw; only compose remains.
+    tabBar.isHidden = tabs.isEmpty
     updateSelection()
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    // Empty bar: compose is constraint-anchored, nothing to lay out by hand.
   }
 
   private func layoutCompose(alongside frame: CGRect) {
-    guard showsCompose, frame.height > 0 else { return }
+    guard showsCompose, !tabs.isEmpty else { return }
     let row = convert(frame, from: tabBar)
     let size = row.height + 8
     composeButton.frame = CGRect(x: row.maxX + 16, y: row.midY - size / 2, width: size, height: size)

@@ -1,5 +1,5 @@
 diff --git a/ios/MenuViewManager.mm b/ios/MenuViewManager.mm
-index 3d149b3e7426b8f7c999603ddf1e15e12331c33a..73b9e8bbe30e6647b03cc1890806e8d48a1cbd8c 100644
+index 3d149b3..73b9e8b 100644
 --- a/ios/MenuViewManager.mm
 +++ b/ios/MenuViewManager.mm
 @@ -1,6 +1,6 @@
@@ -22,7 +22,7 @@ index 3d149b3e7426b8f7c999603ddf1e15e12331c33a..73b9e8bbe30e6647b03cc1890806e8d4
   * shouldOpenOnLongPress: determines whether menu should be opened after long press or normal press
   */
 diff --git a/ios/NewArch/FabricActionSheetView.swift b/ios/NewArch/FabricActionSheetView.swift
-index 484ff8a1d73a6d445273883c5b28b1c8e80901ec..bc92310d00369b853a80f4d2080578f3903191d2 100644
+index 484ff8a..bc92310 100644
 --- a/ios/NewArch/FabricActionSheetView.swift
 +++ b/ios/NewArch/FabricActionSheetView.swift
 @@ -3,6 +3,7 @@ public class FabricActionSheetView: ActionSheetView, FabricViewImplementationPro
@@ -34,7 +34,7 @@ index 484ff8a1d73a6d445273883c5b28b1c8e80901ec..bc92310d00369b853a80f4d2080578f3
      @objc override func sendButtonAction(_ action: String) {
          if let onPress = onPressAction {
 diff --git a/ios/NewArch/FabricMenuViewImplementation.swift b/ios/NewArch/FabricMenuViewImplementation.swift
-index 33d27c5a66593ae1a9b143804413578eb79f1a7d..359cd19fa53d10c0374b2b537517ea8629e79d0c 100644
+index 33d27c5..359cd19 100644
 --- a/ios/NewArch/FabricMenuViewImplementation.swift
 +++ b/ios/NewArch/FabricMenuViewImplementation.swift
 @@ -12,6 +12,7 @@ public class FabricMenuViewImplementation: MenuViewImplementation, FabricViewImp
@@ -57,7 +57,7 @@ index 33d27c5a66593ae1a9b143804413578eb79f1a7d..359cd19fa53d10c0374b2b537517ea86
 +
  }
 diff --git a/ios/NewArch/FabricViewImplementationProtocol.swift b/ios/NewArch/FabricViewImplementationProtocol.swift
-index 2cef2fb8c74497da46775a490edc58cf8cbf29cc..54429c756eeecf6e96b55d62cc1e70213096f62a 100644
+index 2cef2fb..54429c7 100644
 --- a/ios/NewArch/FabricViewImplementationProtocol.swift
 +++ b/ios/NewArch/FabricViewImplementationProtocol.swift
 @@ -8,4 +8,5 @@ import Foundation
@@ -67,7 +67,7 @@ index 2cef2fb8c74497da46775a490edc58cf8cbf29cc..54429c756eeecf6e96b55d62cc1e7021
 +    var onMenuInteractionStart: (() -> Void)? { get set }
  }
 diff --git a/ios/NewArch/MenuView.mm b/ios/NewArch/MenuView.mm
-index a54e619eb39e3402fa63f2ee4f734063d4f8fc58..773f6f1f5d4e0663fd3211fe51085a7f3935e445 100644
+index a54e619..773f6f1 100644
 --- a/ios/NewArch/MenuView.mm
 +++ b/ios/NewArch/MenuView.mm
 @@ -46,6 +46,10 @@ - (instancetype)initWithFrame:(CGRect)frame
@@ -143,7 +143,7 @@ index a54e619eb39e3402fa63f2ee4f734063d4f8fc58..773f6f1f5d4e0663fd3211fe51085a7f
              @"subactions": subactionsArray,
          };
 diff --git a/ios/OldArch/LegacyActionSheetView.swift b/ios/OldArch/LegacyActionSheetView.swift
-index 3cd1a2517624d99b51331c564fba9145d7c8d799..e458504bea6ef167d9b0db0c889f0f76ea965287 100644
+index 3cd1a25..e458504 100644
 --- a/ios/OldArch/LegacyActionSheetView.swift
 +++ b/ios/OldArch/LegacyActionSheetView.swift
 @@ -3,6 +3,7 @@ public class LegacyActionSheetView: ActionSheetView {
@@ -155,7 +155,7 @@ index 3cd1a2517624d99b51331c564fba9145d7c8d799..e458504bea6ef167d9b0db0c889f0f76
  
  
 diff --git a/ios/OldArch/LegacyMenuViewImplementation.swift b/ios/OldArch/LegacyMenuViewImplementation.swift
-index 6a2a205f95c1001f3fdf6fb835815fa7c4c02c16..4f42b64349966fb1438f72439cec8256a76aab9c 100644
+index 6a2a205..4f42b64 100644
 --- a/ios/OldArch/LegacyMenuViewImplementation.swift
 +++ b/ios/OldArch/LegacyMenuViewImplementation.swift
 @@ -5,6 +5,7 @@ public class LegacyMenuViewImplementation: MenuViewImplementation {
@@ -178,7 +178,7 @@ index 6a2a205f95c1001f3fdf6fb835815fa7c4c02c16..4f42b64349966fb1438f72439cec8256
 +
  }
 diff --git a/ios/Shared/MenuViewImplementation.swift b/ios/Shared/MenuViewImplementation.swift
-index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304a79e95f1 100644
+index 5c4e0da..22ebcc5 100644
 --- a/ios/Shared/MenuViewImplementation.swift
 +++ b/ios/Shared/MenuViewImplementation.swift
 @@ -17,7 +17,7 @@ public class MenuViewImplementation: UIButton {
@@ -190,7 +190,20 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
              }
              self.setup()
          }
-@@ -60,17 +60,98 @@ public class MenuViewImplementation: UIButton {
+@@ -52,6 +52,12 @@ public class MenuViewImplementation: UIButton {
+ 
+     @objc public var hitSlop: UIEdgeInsets = .zero
+ 
++    // UIKit's context-menu hold is ~0.5s. A hold watcher recognizes the press at
++    // 0.3s and expands the menu through the control's primary action, the
++    // documented way to present it on demand.
++    private weak var hostInteraction: UIContextMenuInteraction?
++    private weak var holdWatcher: MenuHoldWatcher?
++
+     override init(frame: CGRect) {
+         super.init(frame: frame)
+         let interaction = UIContextMenuInteraction(delegate: self)
+@@ -60,17 +66,102 @@ public class MenuViewImplementation: UIButton {
      }
     
      public override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
@@ -218,6 +231,9 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        // menu. Notify React only once presentation actually begins, and
 +        // preserve UIButton's presentation behavior by calling super.
 +        super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
++        // The early path presents through the button, before UIKit's own hold
++        // fires; cancel the fallback so one press cannot open a second menu.
++        if interaction !== hostInteraction { disableHostInteraction() }
 +        sendMenuOpen()
 +    }
 +
@@ -225,6 +241,7 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
          sendMenuClose()
 +        isMenuPresented = false
++        self.updateLongPressInteraction()
 +        if pendingMenu != nil {
 +            // Re-run the full assignment now that presentation is over, so
 +            // any props deferred by the presented-guard (menu contents, press
@@ -244,8 +261,8 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        }
 +        // A selection usually re-renders the trigger, so fade instead of landing on its old look.
 +        return didSelectAction ? nil : preview
-     }
- 
++    }
++
 +    // The button is a transparent overlay: morph from the React content so UIKit hides and restores it.
 +    // iOS 26 only, and only for content with its own corner radius; otherwise keep UIButton's default.
 +    private func contentPreview() -> UITargetedPreview? {
@@ -260,8 +277,8 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        parameters.backgroundColor = .clear
 +        parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: min(radius, bounds.height / 2, bounds.width / 2))
 +        return UITargetedPreview(view: target, parameters: parameters)
-+    }
-+
+     }
+ 
 +    // Walks the content's full-size single-child chain for its corner radius. A preview of a view
 +    // above a glass effect view drops the glass until UIKit restores the source, so target the glass view.
 +    private func previewTarget(_ content: UIView) -> (UIView, CGFloat)? {
@@ -291,7 +308,7 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
      func setup () {
          let menu = UIMenu(title: _title,
              identifier: nil,
-@@ -86,8 +167,102 @@ public class MenuViewImplementation: UIButton {
+@@ -86,8 +177,127 @@ public class MenuViewImplementation: UIButton {
              }
          }
  
@@ -307,7 +324,11 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        }
 +
          self.menu = menu
-         self.showsMenuAsPrimaryAction = !shouldOpenOnLongPress
+-        self.showsMenuAsPrimaryAction = !shouldOpenOnLongPress
++        // The menu is the control's primary action so performPrimaryAction() can
++        // present it on demand. In long-press mode the button is taken out of hit
++        // testing, so only the host interaction reacts to touches.
++        self.showsMenuAsPrimaryAction = true
 +        // In long-press mode the button must not intercept touches: as a
 +        // full-bounds contentView it sits IN FRONT of the React children of
 +        // the hosting component view, which would swallow their taps (e.g. a
@@ -327,7 +348,7 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        if let builtin = self.contextMenuInteraction {
 +            candidates.append(builtin)
 +        }
-+        if let host = longPressInteraction {
++        if let host = hostInteraction {
 +            candidates.append(host)
 +        }
 +        var visited: Set<ObjectIdentifier> = []
@@ -363,38 +384,60 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +        return nil
 +    }
 +
-+    private var longPressInteraction: UIContextMenuInteraction?
-+
 +    public override func didMoveToSuperview() {
 +        super.didMoveToSuperview()
 +        self.updateLongPressInteraction()
 +    }
 +
 +    private func updateLongPressInteraction() {
-+        if shouldOpenOnLongPress, let host = self.superview {
-+            if let existing = longPressInteraction, existing.view === host {
-+                return
-+            }
-+            if let existing = longPressInteraction {
++        guard shouldOpenOnLongPress, let host = self.superview else {
++            if let existing = hostInteraction {
 +                existing.view?.removeInteraction(existing)
++                hostInteraction = nil
 +            }
-+            // UIControl's built-in interaction presents a compact menu that
-+            // preserves the keyboard; a separate view interaction presents a
-+            // rich context menu and temporarily hides it.
-+            guard let interaction = self.contextMenuInteraction else { return }
-+            host.addInteraction(interaction)
-+            longPressInteraction = interaction
++            if let watcher = holdWatcher {
++                watcher.view?.removeGestureRecognizer(watcher)
++                holdWatcher = nil
++            }
 +            return
 +        }
-+        if let existing = longPressInteraction {
-+            existing.view?.removeInteraction(existing)
-+            self.addInteraction(existing)
-+            longPressInteraction = nil
++        if hostInteraction?.view !== host {
++            if let existing = hostInteraction { existing.view?.removeInteraction(existing) }
++            // Keep the button's own interaction available to performPrimaryAction()
++            // and use a separate one here for the standard long-press fallback.
++            let interaction = UIContextMenuInteraction(delegate: self)
++            host.addInteraction(interaction)
++            hostInteraction = interaction
++        }
++        if holdWatcher?.view !== host {
++            if let existing = holdWatcher { existing.view?.removeGestureRecognizer(existing) }
++            let watcher = MenuHoldWatcher(target: nil, action: nil)
++            watcher.cancelsTouchesInView = false
++            watcher.delaysTouchesBegan = false
++            watcher.delaysTouchesEnded = false
++            watcher.onHold = { [weak self] in self?.presentMenuEarly() }
++            host.addGestureRecognizer(watcher)
++            holdWatcher = watcher
++        }
++    }
++
++    // Removing is the only way to retire a UIContextMenuInteraction; re-add it
++    // after the menu closes so the fallback stays available for the next press.
++    private func disableHostInteraction() {
++        guard let existing = hostInteraction else { return }
++        existing.view?.removeInteraction(existing)
++        hostInteraction = nil
++    }
++
++    private func presentMenuEarly() {
++        guard shouldOpenOnLongPress, let menu, !menu.children.isEmpty else { return }
++        if #available(iOS 17.4, *) {
++            self.performPrimaryAction()
 +        }
      }
  
      public override func reactSetFrame(_ frame: CGRect) {
-@@ -124,4 +299,8 @@ public class MenuViewImplementation: UIButton {
+@@ -124,4 +334,63 @@ public class MenuViewImplementation: UIButton {
      @objc func sendMenuOpen() {
          // NO-OP (should be overriden by parent)
      }
@@ -402,9 +445,64 @@ index 5c4e0da4292b15d3a27b5ea1555f11452a470815..381aa8e2900aeb0d2453dba514360304
 +    @objc func sendMenuInteractionStart() {
 +        // NO-OP (should be overriden by parent)
 +    }
++}
++
++/// Tracks a press without ever recognizing, so it cannot cancel UIKit's own menu
++/// interaction. Fires once the finger has stayed put for the shorter hold.
++private final class MenuHoldWatcher: UIGestureRecognizer {
++    var onTouchDown: (() -> Void)?
++    var onHold: (() -> Void)?
++
++    private let holdDuration: TimeInterval = 0.3
++    private let allowableMovement: CGFloat = 12
++    private var startPoint = CGPoint.zero
++    private var holdGeneration = 0
++
++    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesBegan(touches, with: event)
++        guard state == .possible, let touch = touches.first else { return }
++        startPoint = touch.location(in: view)
++        onTouchDown?()
++        // GCD rather than Timer: the main run loop sits in tracking mode while a
++        // touch is down, where default-mode timers do not fire.
++        holdGeneration += 1
++        let generation = holdGeneration
++        DispatchQueue.main.asyncAfter(deadline: .now() + holdDuration) { [weak self] in
++            guard let self, self.holdGeneration == generation, self.state == .possible else { return }
++            self.onHold?()
++        }
++    }
++
++    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesMoved(touches, with: event)
++        guard let touch = touches.first else { return }
++        let point = touch.location(in: view)
++        if hypot(point.x - startPoint.x, point.y - startPoint.y) > allowableMovement {
++            cancel()
++        }
++    }
++
++    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesEnded(touches, with: event)
++        cancel()
++    }
++
++    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
++        super.touchesCancelled(touches, with: event)
++        cancel()
++    }
++
++    override func reset() {
++        super.reset()
++        cancel()
++    }
++
++    private func cancel() {
++        holdGeneration += 1
++    }
  }
 diff --git a/ios/Shared/RCTMenuItem.swift b/ios/Shared/RCTMenuItem.swift
-index bb6bb2b7ad56135089f267587c974b166760539d..5675067ecb2db0239b74c66ff2e095471a721699 100644
+index bb6bb2b..5675067 100644
 --- a/ios/Shared/RCTMenuItem.swift
 +++ b/ios/Shared/RCTMenuItem.swift
 @@ -27,7 +27,9 @@ class RCTMenuAction {
@@ -439,7 +537,7 @@ index bb6bb2b7ad56135089f267587c974b166760539d..5675067ecb2db0239b74c66ff2e09547
  
              if #available(iOS 16.0, *) {
 diff --git a/lib/commonjs/NativeModuleSpecs/UIMenuNativeComponent.ts b/lib/commonjs/NativeModuleSpecs/UIMenuNativeComponent.ts
-index e6509355275596c451f9d082223cc16bfe504e1a..dd16e1a7403970cc3a404355f95ed99580776353 100644
+index e650935..dd16e1a 100644
 --- a/lib/commonjs/NativeModuleSpecs/UIMenuNativeComponent.ts
 +++ b/lib/commonjs/NativeModuleSpecs/UIMenuNativeComponent.ts
 @@ -48,6 +48,7 @@ export interface NativeProps extends ViewProps {
@@ -451,7 +549,7 @@ index e6509355275596c451f9d082223cc16bfe504e1a..dd16e1a7403970cc3a404355f95ed995
  	actionsHash: string; // just a workaround to make sure we don't have to manually compare MenuActions manually in C++ (since it's a struct and that's a pain)
  	title?: string;
 diff --git a/lib/module/NativeModuleSpecs/UIMenuNativeComponent.ts b/lib/module/NativeModuleSpecs/UIMenuNativeComponent.ts
-index e6509355275596c451f9d082223cc16bfe504e1a..dd16e1a7403970cc3a404355f95ed99580776353 100644
+index e650935..dd16e1a 100644
 --- a/lib/module/NativeModuleSpecs/UIMenuNativeComponent.ts
 +++ b/lib/module/NativeModuleSpecs/UIMenuNativeComponent.ts
 @@ -48,6 +48,7 @@ export interface NativeProps extends ViewProps {
@@ -463,7 +561,7 @@ index e6509355275596c451f9d082223cc16bfe504e1a..dd16e1a7403970cc3a404355f95ed995
  	actionsHash: string; // just a workaround to make sure we don't have to manually compare MenuActions manually in C++ (since it's a struct and that's a pain)
  	title?: string;
 diff --git a/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts b/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
-index 24ee7fdcd9f81cfe2c813cfca9d4e276b846fb7b..c1b4ea53b29193283295d35c18e068f2836c6176 100644
+index 24ee7fd..c1b4ea5 100644
 --- a/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
 +++ b/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
 @@ -41,6 +41,9 @@ export interface NativeProps extends ViewProps {
@@ -477,7 +575,7 @@ index 24ee7fdcd9f81cfe2c813cfca9d4e276b846fb7b..c1b4ea53b29193283295d35c18e068f2
      actionsHash: string;
      title?: string;
 diff --git a/lib/typescript/src/index.d.ts b/lib/typescript/src/index.d.ts
-index 61d210aa9364f0354f77bddaecdc0a127b1cdbb4..0672bea3352b9ad0623124e308f740c70a7e6940 100644
+index 61d210a..0672bea 100644
 --- a/lib/typescript/src/index.d.ts
 +++ b/lib/typescript/src/index.d.ts
 @@ -4,6 +4,7 @@ declare const MenuView: import("react").ForwardRefExoticComponent<{
@@ -489,7 +587,7 @@ index 61d210aa9364f0354f77bddaecdc0a127b1cdbb4..0672bea3352b9ad0623124e308f740c7
      title?: string;
      isAnchoredToRight?: boolean;
 diff --git a/lib/typescript/src/types.d.ts b/lib/typescript/src/types.d.ts
-index eac7940ab7eb6a69ac329848c9f3eeffdcbaf43d..19e82df15b042bc0cda27349b2b8a8ee1d3f0b51 100644
+index eac7940..19e82df 100644
 --- a/lib/typescript/src/types.d.ts
 +++ b/lib/typescript/src/types.d.ts
 @@ -113,6 +113,12 @@ type MenuComponentPropsBase = {
@@ -514,7 +612,7 @@ index eac7940ab7eb6a69ac329848c9f3eeffdcbaf43d..19e82df15b042bc0cda27349b2b8a8ee
      actionsHash: string;
      title?: string;
 diff --git a/src/NativeModuleSpecs/UIMenuNativeComponent.ts b/src/NativeModuleSpecs/UIMenuNativeComponent.ts
-index e6509355275596c451f9d082223cc16bfe504e1a..604dba0d90a2545910f8724a80205565de2391d4 100644
+index e650935..604dba0 100644
 --- a/src/NativeModuleSpecs/UIMenuNativeComponent.ts
 +++ b/src/NativeModuleSpecs/UIMenuNativeComponent.ts
 @@ -13,6 +13,22 @@ import codegenNativeComponent from "react-native/Libraries/Utilities/codegenNati
@@ -569,7 +667,7 @@ index e6509355275596c451f9d082223cc16bfe504e1a..604dba0d90a2545910f8724a80205565
  	actionsHash: string; // just a workaround to make sure we don't have to manually compare MenuActions manually in C++ (since it's a struct and that's a pain)
  	title?: string;
 diff --git a/src/types.ts b/src/types.ts
-index 9c323d9c510e7359c83d4d6633affde673570632..5d5fdfb8b8235fcaa8295b85630443eaf5991a17 100644
+index 9c323d9..5d5fdfb 100644
 --- a/src/types.ts
 +++ b/src/types.ts
 @@ -123,6 +123,12 @@ type MenuComponentPropsBase = {

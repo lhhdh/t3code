@@ -45,6 +45,8 @@
         "setup-worktree.ts",
         "sign-macos.ts",
         "prepare-server-compile-cache.cjs",
+        // Run by scripts/build-testflight.sh to proxy the CocoaPods CDN.
+        "lib/cocoapods-mirror.cjs",
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
       ],

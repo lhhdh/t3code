@@ -1,15 +1,13 @@
-import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
+import { StackActions, useNavigation } from "@react-navigation/native";
 import { requireNativeView } from "expo";
-import { View, useWindowDimensions, type NativeSyntheticEvent, type ViewProps } from "react-native";
+import { View, type NativeSyntheticEvent, type ViewProps } from "react-native";
+
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { nativeSidebarColumnWidth } from "../../../lib/layout";
-import { useDeviceType } from "../../../native/native-layout-metrics";
-import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
-import { useFloatingWorkspaceTabs } from "./useSystemWorkspaceTabBar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
-import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
+
+type ComposeAction = "compose" | "folder" | "settings";
 
 const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
@@ -21,75 +19,49 @@ const NativeSidebarTabBar = requireNativeView<
     compact?: boolean;
     onSelectionChange: (event: NativeSyntheticEvent<{ tab: string }>) => void;
     onCompose: () => void;
+    onComposeAction: (event: NativeSyntheticEvent<{ action: ComposeAction }>) => void;
   }
 >("T3NativeControls", "SidebarTabBar");
 
 /**
- * The workspace tab bar wherever it's drawn. A sidebar column hosts it so it slides with the
- * column; over a page the window hosts it at the column's width, so both draw the same bar.
+ * Fork: the bar carries no tabs, so only its compose button draws — in the same
+ * native glass style and corner position as before the tab items were removed.
+ * Long-pressing it opens New chat / New folder / Settings.
  */
-export function WorkspaceTabDock(props: { readonly placement: "column" | "window" }) {
+export function WorkspaceTabDock(_props: { readonly placement: "column" | "window" }) {
   const workspace = useWorkspaceTabs()!;
-  const { layout } = useAdaptiveWorkspaceLayout();
-  const deviceType = useDeviceType();
-  const { width: windowWidth } = useWindowDimensions();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
-  const tabs = [...visibleNavigationTabs(order, hidden), "settings" as const];
-  const selectTab = useSelectWorkspaceTab();
   const { colors, colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
-  // Floating tabs carry compose beside them, and keep its room when it's gone so the tabs hold still.
-  const compact = useFloatingWorkspaceTabs();
-  const onCompose = compact ? compose?.onPress : undefined;
-  const width =
-    props.placement === "column"
-      ? undefined
-      : deviceType === "pad" && compact
-        ? Math.min(280, windowWidth)
-        : layout.usesSplitView
-          ? nativeSidebarColumnWidth(layout)
-          : windowWidth;
-  // UIKit loses accessible names when updating nil-titled items in place.
-  const tabBarKey = tabs.join(":");
+  const selectTab = useSelectWorkspaceTab();
+  const navigation = useNavigation();
+  if (!compose) return null;
+
   return (
     <View
       pointerEvents="box-none"
-      style={{
-        position: "absolute",
-        left: 0,
-        bottom: 0,
-        height: 128,
-        ...(width === undefined ? { right: 0 } : { width }),
-      }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 128 }}
     >
       <NativeSidebarTabBar
-        key={tabBarKey}
-        tabs={tabs}
-        selectedTab={selectedNavigationTab(
-          order,
-          workspace.state.selectedTab,
-          workspace.settingsOpen,
-          hidden,
-        )}
+        tabs={[]}
+        selectedTab={workspace.state.selectedTab}
         selectedColor={colors["--color-primary"]}
         appearance={colorScheme}
-        showsCompose={onCompose !== undefined}
-        compact={compact}
-        onCompose={() => onCompose?.()}
-        onSelectionChange={({ nativeEvent }) => {
-          const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
-          if (tab) selectTab(tab);
+        showsCompose
+        onCompose={() => compose.onPress()}
+        onComposeAction={({ nativeEvent }) => {
+          switch (nativeEvent.action) {
+            case "folder":
+              navigation.dispatch(StackActions.push("AddProjectNew", {}));
+              break;
+            case "settings":
+              selectTab("settings");
+              break;
+            default:
+              compose.onPress();
+          }
         }}
-        // Keep the host stable while UIKit updates the bars' intrinsic size and safe area together.
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: compact ? 8 : 0,
-          maxWidth: layout.variant === "medium" ? 280 : undefined,
-          right: compact ? 12 + (onCompose ? 0 : 64) : 0,
-          height: 128,
-        }}
+        onSelectionChange={() => {}}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 128 }}
       />
     </View>
   );

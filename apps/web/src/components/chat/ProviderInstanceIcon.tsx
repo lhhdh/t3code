@@ -5,6 +5,7 @@ import {
   providerAccentForegroundColor,
   providerInstanceInitials,
 } from "@t3tools/client-runtime/state/provider-instance-display";
+import { deepSeekIcon } from "@t3tools/client-runtime/provider-clients";
 
 import { ProviderDriverKind } from "@t3tools/contracts";
 import {
@@ -120,6 +121,11 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
     agentId: props.acpRegistryAgentId,
     iconUrl: props.acpRegistryIconUrl,
   });
+  // Local ACP agents have no registry icon; recognize a bundled brand mark by its name.
+  const acpBrandIcon =
+    isAcpRegistry && acpRegistryIconUrl === null && /\bdeepseek\b/i.test(props.displayName)
+      ? deepSeekIcon
+      : null;
 
   return (
     <span
@@ -131,11 +137,19 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       data-provider-accent-color={accentColor}
     >
       {isAcpRegistry ? (
-        <AcpRegistryAgentIcon
-          className={cn("size-5 rounded-none bg-transparent", iconClassName)}
-          fallbackClassName="size-full"
-          icon={acpRegistryIconUrl}
-        />
+        acpBrandIcon ? (
+          <ProviderPackageIcon
+            icon={acpBrandIcon}
+            className={cn("size-5 shrink-0", iconClassName)}
+            aria-hidden
+          />
+        ) : (
+          <AcpRegistryAgentIcon
+            className={cn("size-5 rounded-none bg-transparent", iconClassName)}
+            fallbackClassName="size-full"
+            icon={acpRegistryIconUrl}
+          />
+        )
       ) : isCustomEndpoint ? (
         // The tile is a size container: below ~18px it keeps one letter and drops the mark.
         <span

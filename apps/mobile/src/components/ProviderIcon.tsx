@@ -14,6 +14,7 @@ import { useAppearancePreferences } from "../features/settings/appearance/Appear
 import { AppText as Text } from "./ui/AppText";
 import { cn } from "../lib/cn";
 import {
+  deepSeekIcon,
   getProviderClient,
   openRouterIcon,
   xaiIcon,
@@ -22,8 +23,16 @@ import {
 type ProviderIconProps = {
   readonly provider: string | null | undefined;
   readonly iconUrl?: string | null | undefined;
+  readonly displayName?: string | null | undefined;
   readonly size?: number;
 };
+
+/** Local ACP agents have no registry icon, so recognize a bundled brand mark by its name. */
+function acpBrandMark(props: ProviderIconProps) {
+  if (props.provider !== "acpRegistry") return null;
+  if (resolveOfficialAcpRegistryIconUrl(props.iconUrl) !== null) return null;
+  return props.displayName && /\bdeepseek\b/i.test(props.displayName) ? deepSeekIcon : null;
+}
 
 function AcpRegistryFallbackIcon(props: { readonly color: string; readonly size: number }) {
   return (
@@ -80,6 +89,22 @@ export function ProviderIcon(props: ProviderIconProps) {
   const gradientId = useId();
   const size = props.size ?? 16;
   const mono = isDarkMode ? "#e5e5e5" : "#171717";
+  const brandMark = acpBrandMark(props);
+
+  if (brandMark) {
+    return (
+      <Svg width={size} height={size} viewBox={brandMark.viewBox} fill="none">
+        {brandMark.paths.map((path) => (
+          <Path
+            key={path.d}
+            d={path.d}
+            fill={isDarkMode ? brandMark.fill.dark : brandMark.fill.light}
+            fillRule={path.fillRule}
+          />
+        ))}
+      </Svg>
+    );
+  }
 
   if (props.provider?.trim().toLowerCase() === "antigravity") {
     return (
@@ -172,12 +197,19 @@ export function ProviderInstanceIcon(props: {
   readonly showBadge?: boolean;
   readonly surfaceColor?: string;
   readonly surfaceClassName?: string;
+  /** Row icons are muted by default; the thread's current agent keeps its brand color. */
+  readonly iconOpacity?: number;
 }) {
   const accentColor = normalizeProviderAccentColor(props.accentColor);
   return (
     <View style={{ position: "relative" }}>
-      <View style={{ opacity: 0.6 }}>
-        <ProviderIcon iconUrl={props.iconUrl} provider={props.provider} size={props.size} />
+      <View style={{ opacity: props.iconOpacity ?? 0.6 }}>
+        <ProviderIcon
+          displayName={props.displayName}
+          iconUrl={props.iconUrl}
+          provider={props.provider}
+          size={props.size}
+        />
       </View>
       {props.showBadge ? (
         // An absolute badge alone is capped at icon width and clips initials.
