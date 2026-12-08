@@ -1,7 +1,6 @@
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { DraftEnvironmentControl } from "./DraftEnvironmentControl";
-import { NativeScrollEdgeEffectsContext } from "../../native/NativeScrollViewMarker";
 import { DraftThreadHeader } from "./DraftThreadHeader";
 import { useComposerAttachmentActions } from "../../state/use-composer-attachment-actions";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
@@ -30,8 +29,7 @@ import {
   useRoute,
 } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
-import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+import { Platform, View } from "react-native";
 import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 
 import {
@@ -107,10 +105,7 @@ import { mobilePreferencesAtom } from "../../state/preferences";
 
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 
-// Below this (keyboard up on iPad, phone landscape) the hero cannot fit above the composer,
-// so the project and environment pickers move into the composer controls instead.
-const SHORT_DRAFT_VIEWPORT_HEIGHT = 380;
-const HEADING_PROJECT_SLOT = "\uE000";
+const renderEmptyDraftBody = () => null;
 
 function NewTaskWorkspaceIcon(props: {
   readonly workspaceMode: "local" | "worktree";
@@ -785,104 +780,6 @@ export function NewTaskDraftScreen(props: {
       <T>The shared content is no longer in the inbox. You can continue editing this task draft.</T>
     </Text>
   ) : null;
-  const headingParts = gt`What should we build in ${{ project: HEADING_PROJECT_SLOT }}?`.split(
-    HEADING_PROJECT_SLOT,
-  );
-  const headingBefore = headingParts[0] ?? "";
-  const headingAfter = headingParts[1] ?? "";
-  const headingBreak = headingBefore.trimEnd().lastIndexOf(" ");
-  const headingFirstLine = headingBreak < 0 ? headingBefore : headingBefore.slice(0, headingBreak);
-  const headingLead = headingBreak < 0 ? "" : headingBefore.slice(headingBreak + 1);
-  const hero = flow.isScratchDraft ? (
-    <View className="items-center gap-2 px-6" testID="new-task-hero">
-      <Text className="text-center text-2xl font-t3-medium tracking-tight text-foreground">
-        <T>What should we work on?</T>
-      </Text>
-      <View className="flex-row flex-wrap items-center justify-center gap-x-1">
-        <ComposerInlineControl
-          accessibilityHint={gt`Opens the project picker`}
-          accessibilityLabel={gt`No project`}
-          chevronDirection="right"
-          disabled={isComposerInteractionLocked}
-          icon="folder"
-          label={gt`No project`}
-          onPress={chooseProject}
-        />
-        {environmentControl}
-      </View>
-      {shareUnavailableNotice}
-    </View>
-  ) : (
-    <View className="items-center gap-6 px-6" testID="new-task-hero">
-      <View className="w-full items-center gap-1.5">
-        <Text className="text-center text-2xl font-t3-medium tracking-tight text-foreground">
-          {headingFirstLine}
-        </Text>
-        <View className="max-w-full flex-row items-center justify-center">
-          <Text className="text-2xl font-t3-medium tracking-tight text-foreground">
-            {headingLead}
-          </Text>
-          <Pressable
-            accessibilityHint={gt`Opens the project picker`}
-            accessibilityLabel={selectedProjectLabel ?? selectedProject.title}
-            accessibilityRole="button"
-            disabled={isComposerInteractionLocked}
-            onPress={chooseProject}
-            className="min-w-0 max-w-[250px] border-b border-foreground-muted active:opacity-65"
-          >
-            <Text
-              className="text-2xl font-t3-medium tracking-tight text-foreground"
-              numberOfLines={1}
-            >
-              {selectedProjectLabel ?? selectedProject.title}
-            </Text>
-          </Pressable>
-          <Text className="text-2xl font-t3-medium tracking-tight text-foreground">
-            {headingAfter}
-          </Text>
-        </View>
-      </View>
-
-      {environmentControl}
-      {shareUnavailableNotice}
-    </View>
-  );
-  // The nested hero scroll view does not receive UIKit's automatic navigation inset in split columns.
-  const heroViewport = (headerInset: number, bottomInset: number, viewportHeight: number) =>
-    viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT ? null : (
-      <NativeScrollEdgeEffectsContext
-        value={{ top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" }}
-      >
-        <View
-          collapsable={false}
-          style={{
-            position: "absolute",
-            top: headerInset,
-            bottom: bottomInset,
-            left: 0,
-            right: 0,
-            overflow: "hidden",
-          }}
-        >
-          <ScrollView
-            alwaysBounceVertical={false}
-            className="flex-1"
-            contentInsetAdjustmentBehavior="never"
-            contentContainerClassName="grow items-center"
-            contentContainerStyle={{ paddingVertical: 24 }}
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            style={{ flex: 1 }}
-            testID="new-task-hero-scroll"
-          >
-            <View style={{ flexGrow: 1 }} />
-            {hero}
-            <View style={{ flexGrow: 2 }} />
-          </ScrollView>
-        </View>
-      </NativeScrollEdgeEffectsContext>
-    );
 
   const contextProjectLabel = flow.isScratchDraft
     ? gt`No project`
@@ -1000,7 +897,7 @@ export function NewTaskDraftScreen(props: {
     </View>
   );
 
-  const draftControls = (viewportHeight: number) => (
+  const draftControls = () => (
     <View className="pb-1">
       {projectClone && projectClone.phase !== "done" && selectedProject ? (
         <View className="px-1 pb-2">
@@ -1026,7 +923,8 @@ export function NewTaskDraftScreen(props: {
           />
         </View>
       ) : null}
-      {viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT ? contextControls : null}
+      {shareUnavailableNotice}
+      {contextControls}
       {flow.canChooseWorkspace ? workspaceControls : null}
     </View>
   );
@@ -1085,7 +983,7 @@ export function NewTaskDraftScreen(props: {
           <DraftThreadHeader thread={thread} project={selectedProject} cwd={flow.workspaceCwd} />
         }
         draftMode={{
-          content: heroViewport,
+          content: renderEmptyDraftBody,
           controls: draftControls,
           editorRef: promptInputRef,
           sendBlockedReason: setupBlockReason,

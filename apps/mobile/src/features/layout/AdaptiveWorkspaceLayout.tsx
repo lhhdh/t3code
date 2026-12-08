@@ -41,6 +41,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -668,6 +669,11 @@ function AdaptiveWorkspaceLayoutContent(
     if (destination.draft.projectId === undefined) {
       navigation.dispatch(CommonActions.navigate("NewTaskProject"));
       return;
+    }
+    // Starting over from a thread must release its keyboard before the new draft card
+    // presents its own; otherwise both input views animate through the same transition.
+    if (Platform.OS === "ios") {
+      void KeyboardController.dismiss({ animated: false });
     }
     handleSelectThreadRoute(destination);
   };

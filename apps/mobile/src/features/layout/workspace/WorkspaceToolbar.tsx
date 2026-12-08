@@ -34,6 +34,8 @@ const SEARCH_LABELS = {
 export function WorkspaceToolbar(props: {
   readonly onNewTask: () => void;
   readonly sidebar?: boolean;
+  /** Draws the Settings scope and search even when Settings is a pushed card, not the tab. */
+  readonly settings?: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -54,8 +56,9 @@ export function WorkspaceToolbar(props: {
   const { panes } = useWorkspacePaneState();
   const searchRef = useRef<SearchBarCommands>(null);
   const settingsMenu = useSettingsEnvironmentMenu();
+  const settingsOpen = props.settings ?? workspace.settingsOpen;
   // The Settings list takes the selected tab's place, so search follows it.
-  const selectedTab = workspace.settingsOpen ? "settings" : workspace.state.selectedTab;
+  const selectedTab = settingsOpen ? "settings" : workspace.state.selectedTab;
   const tab = workspace.state.tabs[selectedTab];
   const searchLabel = m(
     SEARCH_LABELS[selectedTab === "usage" || selectedTab === "workflows" ? "threads" : selectedTab],
@@ -171,9 +174,7 @@ export function WorkspaceToolbar(props: {
           // Without Liquid Glass, Settings keeps its search field out instead of a search button,
           // which would take the header's trailing items from the scope filter.
           headerSearchBarOptions:
-            (NATIVE_LIQUID_GLASS_SUPPORTED ||
-              tab.searchMode !== "resting" ||
-              workspace.settingsOpen) &&
+            (NATIVE_LIQUID_GLASS_SUPPORTED || tab.searchMode !== "resting" || settingsOpen) &&
             searchVisible
               ? {
                   ref: searchRef,
@@ -212,7 +213,7 @@ export function WorkspaceToolbar(props: {
         }}
       />
       {/* UIKit lays trailing items out from the edge inward. */}
-      {workspace.settingsOpen ? (
+      {settingsOpen ? (
         <Toolbar placement="right">
           {searchButton}
           {createNativeHeaderMenu(settingsMenu)}

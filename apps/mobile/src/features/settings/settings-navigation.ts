@@ -30,7 +30,24 @@ export function isSettingsRoute(name: string): boolean {
  * page is a Settings page. A Settings page pushed without it, such as a usage account opened
  * from the Usage tab, stays a detail of the current tab.
  */
-export function settingsOpenIn(workspaceRoutes: readonly { readonly name: string }[]): boolean {
+export function settingsOpenIn(
+  workspaceRoutes: readonly { readonly name: string; readonly params?: object | undefined }[],
+): boolean {
+  return (
+    // A standalone push (from the compose menu) slides over the list like a chat, so the
+    // workspace behind it must keep showing the list rather than a second Settings tab.
+    workspaceRoutes.some(
+      (route) =>
+        route.name === "Settings" &&
+        (route.params as { readonly standalone?: boolean } | undefined)?.standalone !== true,
+    ) && isSettingsRoute(workspaceRoutes.at(-1)?.name ?? "")
+  );
+}
+
+/** Whether any Settings screen, tab or standalone card, is covering the workspace. */
+export function settingsScreenOpenIn(
+  workspaceRoutes: readonly { readonly name: string }[],
+): boolean {
   return (
     workspaceRoutes.some((route) => route.name === "Settings") &&
     isSettingsRoute(workspaceRoutes.at(-1)?.name ?? "")

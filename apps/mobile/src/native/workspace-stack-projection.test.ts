@@ -25,6 +25,11 @@ const home = { key: "home", name: "Home" };
 const thread = { key: "thread", name: "Thread", params: { threadId: "draft-thread" } };
 const files = { key: "files", name: "ThreadFiles", params: thread.params };
 const settings = { key: "settings", name: "Settings" };
+const standaloneSettings = {
+  key: "settings-card",
+  name: "Settings",
+  params: { standalone: true },
+};
 const legal = { key: "legal", name: "SettingsLegal" };
 
 function history(
@@ -118,6 +123,14 @@ describe("workspace router projection", () => {
       overlays: [],
     });
   });
+
+  it("pushes a standalone Settings list as a detail card", () => {
+    expect(projectWorkspaceStack(history([home, standaloneSettings]), () => false)).toEqual({
+      primary: home,
+      detail: [standaloneSettings],
+      overlays: [],
+    });
+  });
 });
 
 describe("native workspace dismissal", () => {
@@ -153,6 +166,16 @@ describe("native card pop handoff", () => {
     expect(nativeStackPopAction(state, files.key, settings.key)).toBeNull();
     expect(nativeStackPopAction(state, home.key)).toBeNull();
     expect(nativeStackPopAction({ ...state, index: 1 }, files.key)).toBeNull();
+  });
+  it("pops a standalone Settings card back to Home", () => {
+    const state = history([home, standaloneSettings]);
+    expect(nativeStackPopAction(state, standaloneSettings.key)).toEqual({
+      type: "POP",
+      payload: { count: 1 },
+      source: standaloneSettings.key,
+      target: state.key,
+    });
+    expect(nativeStackPopAction(history([home, settings]), settings.key)).toBeNull();
   });
 });
 

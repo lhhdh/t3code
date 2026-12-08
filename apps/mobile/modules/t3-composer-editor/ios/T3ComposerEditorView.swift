@@ -545,6 +545,9 @@ public final class T3ComposerEditorView: ExpoView, UITextViewDelegate, UITextDro
   private var contentInsetVertical: CGFloat = 0
   private var shouldAutoFocus = false
   private var didAutoFocus = false
+  private var keyboardAppearance: UIKeyboardAppearance = .default
+  private var focusRequested = false
+  private var focusScheduled = false
   private var isReadOnly = false
   private var isApplyingControlledValue = false
   private var nativeEventCount = 0
@@ -764,13 +767,11 @@ public final class T3ComposerEditorView: ExpoView, UITextViewDelegate, UITextDro
 
   public override func didMoveToWindow() {
     super.didMoveToWindow()
-    guard window != nil, shouldAutoFocus, !didAutoFocus else {
-      return
-    }
+    guard window != nil else { return }
+    if focusRequested { requestFocusWhenReady() }
+    guard shouldAutoFocus, !didAutoFocus else { return }
     didAutoFocus = true
-    DispatchQueue.main.async { [weak self] in
-      self?.textView.becomeFirstResponder()
-    }
+    requestFocusWhenReady()
   }
 
   func setControlledDocumentJson(_ documentJson: String) {
@@ -814,6 +815,14 @@ public final class T3ComposerEditorView: ExpoView, UITextViewDelegate, UITextDro
     if tokensMatchCurrentValue() {
       tokensNeedRebuild = false
     }
+  }
+
+  func setKeyboardAppearance(_ value: String) {
+    // The keyboard and its candidate bar follow the composer's resolved theme, not the
+    // window's trait, so they cannot start dark and flip to light during a card transition.
+    keyboardAppearance = value == "dark" ? .dark : .light
+    textView.keyboardAppearance = keyboardAppearance
+    textView.overrideUserInterfaceStyle = value == "dark" ? .dark : .light
   }
 
   func setThemeJson(_ themeJson: String) {
@@ -915,6 +924,64 @@ public final class T3ComposerEditorView: ExpoView, UITextViewDelegate, UITextDro
   }
 
   func focusEditor() {
+    requestFocusWhenReady()
+  }
+
+  private var containingViewController: UIViewController? {
+    var responder: UIResponder? = self
+    while let current = responder {
+      if let viewController = current as? UIViewController { return viewController }
+      responder = current.next
+    }
+    return nil
+  }
+
+  private var activeTransitionCoordinator: UIViewControllerTransitionCoordinator? {
+    var viewController = containingViewController
+    while let current = viewController {
+      if let coordinator = current.transitionCoordinator, coordinator.isAnimated {
+        return coordinator
+      }
+      viewController = current.parent
+    }
+    return nil
+  }
+
+  private func requestFocusWhenReady() {
+    focusRequested = true
+    guard window != nil, !focusScheduled else { return }
+    if let coordinator = activeTransitionCoordinator {
+      focusScheduled = true
+      let delay = max(0, coordinator.transitionDuration - 0.12)
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self, self.focusScheduled, self.focusRequested else { return }
+        self.focusScheduled = false
+        self.focusRequested = false
+        self.applyFocusNow()
+      }
+      coordinator.animate(alongsideTransition: nil) { [weak self] context in
+        guard let self else { return }
+        self.focusScheduled = false
+        if context.isCancelled {
+          self.focusRequested = false
+          self.textView.resignFirstResponder()
+        } else if self.focusRequested {
+          self.focusRequested = false
+          self.applyFocusNow()
+        }
+      }
+      return
+    }
+    focusRequested = false
+    applyFocusNow()
+  }
+
+  private func applyFocusNow() {
+    guard window != nil else {
+      focusRequested = true
+      return
+    }
+    textView.keyboardAppearance = keyboardAppearance
     textView.becomeFirstResponder()
   }
 

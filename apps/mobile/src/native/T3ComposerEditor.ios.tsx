@@ -107,6 +107,7 @@ interface NativeComposerEditorProps extends ViewProps {
   readonly alternateSubmitTitle: string;
   readonly scrollEnabled: boolean;
   readonly autoFocus: boolean;
+  readonly keyboardAppearance: string;
   readonly autoCorrect: boolean;
   readonly spellCheck: boolean;
   readonly onComposerChange: (event: NativeEditorEvent) => void;
@@ -186,7 +187,8 @@ export function ComposerEditor({
   }
   const bodyText = useComposerTextRole();
   const theme = useUniwindTheme();
-  const fontFamily = useAppearancePreferences().fontFamilies.regular;
+  const appearance = useAppearancePreferences();
+  const fontFamily = appearance.fontFamilies.regular;
 
   const skillLabels = useMemo(() => composerSkillLabels(skills), [skills]);
   const { modelsBySource, modelTokens } = useComposerModelTokens(props.value, models);
@@ -360,6 +362,7 @@ export function ComposerEditor({
       controlledDocumentJson={controlledDocumentJson}
       clipboardFragment={props.clipboardFragment ?? ""}
       themeJson={themeJson}
+      keyboardAppearance={appearance.themeAppearance}
       placeholder={props.placeholder ?? ""}
       fontFamily={
         typeof resolvedTextStyle.fontFamily === "string" ? resolvedTextStyle.fontFamily : fontFamily

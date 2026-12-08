@@ -5,9 +5,9 @@ import { WORKSPACE_TAB_LABELS, useEnabledNavigationTabs } from "./navigation-tab
 import { WorkspaceExtraTab } from "./WorkspaceExtraTab";
 import { WorkspaceSettingsList } from "../../settings/SettingsRouteScreen";
 import { WorkspaceSectionToolbar } from "./WorkspaceSectionToolbar";
-import { useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
-import { use, useEffect } from "react";
+import { use } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,15 +50,6 @@ import {
   useSystemWorkspaceTabBar,
 } from "./useSystemWorkspaceTabBar";
 import { openSettings } from "../../settings/settings-navigation";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 
 const TAB_TITLES = WORKSPACE_TAB_LABELS;
 
@@ -121,45 +112,12 @@ function WorkspaceRootContent() {
   const keyboardHeight = useKeyboardState((keyboard) => keyboard.height);
   const workspace = useWorkspaceTabs()!;
   const controls = useWorkspaceTabControls()!;
-  const selectTab = useSelectWorkspaceTab();
   const { state } = workspace;
-  // Settings slides over the list, so a right swipe follows the finger and releases back to it.
-  const settingsX = useSharedValue(0);
-  const settingsDismiss = useSharedValue(false);
-  // oxlint-disable-next-line react/capitalized-calls -- Gesture.Pan is a gesture factory, not a React component.
-  const settingsPan = Gesture.Pan()
-    .activeOffsetX(10)
-    .failOffsetY([-20, 20])
-    .onUpdate((event) => {
-      settingsX.value = Math.max(0, event.translationX);
-    })
-    .onEnd((event) => {
-      const shouldClose = event.translationX > windowWidth * 0.3 || event.velocityX > 700;
-      if (shouldClose) {
-        settingsX.value = withTiming(windowWidth, { duration: 180 }, (finished) => {
-          if (finished && !settingsDismiss.value) {
-            settingsDismiss.value = true;
-            runOnJS(selectTab)("threads");
-          }
-        });
-      } else {
-        settingsX.value = withSpring(0, { damping: 26, stiffness: 280 });
-      }
-    });
-  const settingsStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: settingsX.value }],
-  }));
-  // Settings is a workspace tab too; its list takes the place of the selected tab's.
+  // Settings can also run as a workspace tab (links and showcase). The FAB opens a
+  // standalone card, which renders its own screen and pops natively.
   const settingsOpen = workspace.settingsOpen;
-  // oxlint-disable react/immutability -- Reanimated shared values are mutable animation state, not React data.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the settings route replaces the list in place, so its open flag is the navigation state the animation values must follow.
-  useEffect(() => {
-    if (settingsOpen) {
-      settingsX.value = 0;
-      settingsDismiss.value = false;
-    }
-  }, [settingsOpen, settingsX, settingsDismiss]);
-  // oxlint-enable react/immutability
+  const closeSettings = () =>
+    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Home" }] }));
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const renderHeaderTitle = () => (
     <WorkspaceRootTitle
@@ -210,7 +168,17 @@ function WorkspaceRootContent() {
             ...(enabled.length === 0
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
               : {}),
-            unstable_headerLeftItems: () => [],
+            unstable_headerLeftItems: settingsOpen
+              ? () => [
+                  {
+                    type: "button" as const,
+                    label: "",
+                    accessibilityLabel: gt`Back`,
+                    icon: { type: "sfSymbol" as const, name: "chevron.left" as const },
+                    onPress: closeSettings,
+                  },
+                ]
+              : () => [],
             // Beside a detail column the tab bar names the tab and the detail header the page,
             // so the sidebar keeps the brand.
             headerTitle:
@@ -222,26 +190,7 @@ function WorkspaceRootContent() {
         <SafeAreaInsetsContext value={compactTabs ? { ...insets, bottom: 0 } : insets}>
           {/* Usage draws its own header, and skips its body itself. */}
           {headerOnly && (settingsOpen || state.selectedTab !== "usage") ? null : settingsOpen ? (
-            <View className="flex-1">
-              {enabled.length === 0 ? (
-                <WorkspaceNoTabs />
-              ) : state.selectedTab === "threads" ? (
-                <HomeRouteScreen />
-              ) : state.selectedTab === "pullRequests" ? (
-                <PullRequestsScreen />
-              ) : state.selectedTab === "issues" ? (
-                <IssuesScreen />
-              ) : (
-                <WorkspaceExtraTab tab={state.selectedTab} />
-              )}
-              <Animated.View className="absolute inset-0 bg-background" style={settingsStyle}>
-                <GestureDetector gesture={settingsPan}>
-                  <View className="flex-1">
-                    <WorkspaceSettingsList />
-                  </View>
-                </GestureDetector>
-              </Animated.View>
-            </View>
+            <WorkspaceSettingsList />
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />
           ) : state.selectedTab === "threads" ? (
@@ -254,8 +203,8 @@ function WorkspaceRootContent() {
             <WorkspaceExtraTab tab={state.selectedTab} />
           )}
         </SafeAreaInsetsContext>
-        {deviceType !== "pad" && deviceType !== "phone" && sidebarPicker ? (
-          <WorkspaceTabDock placement="column" />
+        {deviceType === "phone" || (deviceType !== "pad" && sidebarPicker) ? (
+          <WorkspaceTabDock placement="window" />
         ) : null}
         {enabled.length === 0 && !settingsOpen ? null : settingsOpen ||
           workspaceUsesColumns(state.selectedTab) ? (

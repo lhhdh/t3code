@@ -6,6 +6,16 @@ import type {
 
 type Route = StackNavigationState<ParamListBase>["routes"][number];
 
+/** The Settings tab's marker route selects Home's content; a standalone push is a real page. */
+function isSettingsTabMarker(
+  route: { readonly name: string; readonly params?: object | undefined } | undefined,
+) {
+  return (
+    route?.name === "Settings" &&
+    (route.params as { readonly standalone?: boolean } | undefined)?.standalone !== true
+  );
+}
+
 /** Keep the presenting history mounted while modal routes cover the whole workspace. */
 export function projectStackPresentation(
   state: StackNavigationState<ParamListBase>,
@@ -27,7 +37,7 @@ export function projectWorkspaceStack(
   const primary = workspaceRoutes.find((route) => route.name === "Home");
   // The Settings tab's route only selects what Home shows; its pages are the detail.
   const detail = workspaceRoutes.filter(
-    (route) => route.name !== "Home" && route.name !== "Settings",
+    (route) => route.name !== "Home" && !isSettingsTabMarker(route),
   );
   return { primary, detail, overlays };
 }
@@ -68,8 +78,9 @@ export function nativeStackPopAction(
     destinationKey === undefined
       ? sourceIndex - 1
       : state.routes.findIndex((route) => route.key === destinationKey);
-  // Home's screen draws the Settings list, so going back to it from a Settings page stops there.
-  if (destinationIndex >= 0 && state.routes[destinationIndex + 1]?.name === "Settings")
+  // Home's screen draws the Settings tab's list, so going back to it from a Settings page stops
+  // there. A standalone Settings push is a real card and pops normally.
+  if (destinationIndex >= 0 && isSettingsTabMarker(state.routes[destinationIndex + 1]))
     destinationIndex += 1;
   if (
     sourceIndex <= 0 ||

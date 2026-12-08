@@ -28,6 +28,7 @@ import {
 } from "./v5-workspace-context";
 import { StyleSheet, View } from "react-native";
 import { Stack } from "react-native-screens";
+import { isDraftThreadRoute } from "../features/threads/thread-route-state";
 import { NativeScrollEdgeEffectsContext } from "./NativeScrollViewMarker";
 import { V5StackHeader } from "./V5StackHeader.ios";
 import type { AppNativeStackNavigationOptions } from "./StackHeader";
@@ -172,6 +173,7 @@ export function V5CardStackView(
             <Stack.Screen
               key={route.key}
               screenKey={route.key}
+              animatesPush={!isDraftThreadRoute(route)}
               activityMode={
                 attached || screens.nativeCompletingPops.has(route.key) ? "attached" : "detached"
               }

@@ -25,6 +25,7 @@ import {
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../../lib/cn";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
@@ -265,6 +266,9 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
         return;
       }
       if (signal?.aborted) return;
+    }
+    if (Platform.OS === "ios") {
+      void KeyboardController.dismiss({ animated: false });
     }
     const root = navigation.getState()?.routeNames.includes("NewTaskProject")
       ? navigation

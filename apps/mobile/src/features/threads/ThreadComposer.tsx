@@ -274,6 +274,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const fallbackInputRef = useRef<ComposerEditorHandle>(null);
   const inputRef = props.editorRef ?? fallbackInputRef;
   const [isFocused, setIsFocused] = useState(false);
+  const draftFocusStartedRef = useRef(false);
+  const draftFocusEffectRanRef = useRef(false);
   const pendingPastedTextAttachmentCountRef = useRef(0);
   const pendingNativeImagePasteCountRef = useRef(0);
   const [pendingNativeImageCount, setPendingNativeImageCount] = useState(0);
@@ -568,6 +570,30 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.onEditorFocusChange(false);
     onEditorFocusChange?.(false);
   };
+
+  // The new-task route can reuse an existing thread card, so autoFocus on the native view alone
+  // misses the transition from live thread to draft. Retry until the native editor is in the
+  // window, then let it become first responder as soon as the draft is on screen.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the native editor after the draft route becomes active; UIKit can refuse first responder until its view is in the window.
+  useEffect(() => {
+    const mountedAsDraft = !draftFocusEffectRanRef.current;
+    draftFocusEffectRanRef.current = true;
+    if (!props.isDraft) {
+      draftFocusStartedRef.current = false;
+      return;
+    }
+    if (draftFocusStartedRef.current) return;
+    draftFocusStartedRef.current = true;
+
+    // The native editor waits for any active UIKit transition before becoming first responder.
+    const timer = setTimeout(
+      () => {
+        if (navigation.isFocused()) inputRef.current?.focus();
+      },
+      mountedAsDraft ? 0 : 80,
+    );
+    return () => clearTimeout(timer);
+  }, [inputRef, navigation, props.isDraft]);
   const handleSend = async (followUp?: ActiveTurnComposerAction) => {
     if (isSubmissionLocked || sendBlockedReason !== null) return;
     // Sending now would leave a still-converting pasted image out of the turn, so wait for it.

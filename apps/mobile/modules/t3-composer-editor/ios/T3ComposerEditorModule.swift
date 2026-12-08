@@ -115,6 +115,9 @@ public class T3ComposerEditorModule: Module {
       Prop("themeJson") { (view: T3ComposerEditorView, themeJson: String) in
         view.setThemeJson(themeJson)
       }
+      Prop("keyboardAppearance") { (view: T3ComposerEditorView, value: String) in
+        view.setKeyboardAppearance(value)
+      }
       Prop("clipboardFragment") { (view: T3ComposerEditorView, fragment: String) in
         view.setClipboardFragment(fragment)
       }

@@ -18,6 +18,12 @@ be on top. Never infer navigation intent from transition events (UIKit emits the
 appearances too). Settings pages beside the list share one native screen whose content swaps so
 navigating between settings does not pop/push the column or unmount its header.
 
+`Settings` also has two meanings in the root state: the Settings tab's marker and a standalone
+card opened from the compose menu. Keep the marker out of the workspace detail stack, but include
+the standalone route; otherwise `push` and `reset` only swap Home's content and can never animate.
+Keep `settingsOpenIn` (the tab is selected) separate from `settingsScreenOpenIn` (any Settings
+screen is covering the workspace).
+
 ## UIKit and `react-native-screens` fork constraints
 
 The [react-native-screens fork](../../apps/mobile/deps/README.md#react-native-screens) preserves native header
@@ -34,6 +40,10 @@ behavior that is easy to break:
   [`NativeScrollViewMarker`](../../apps/mobile/src/native/NativeScrollViewMarker.tsx) or
   `NativeScrollView` (lint enforces this): shifting via bounds origin rather than content offset
   avoids React Native layout passes resetting scroll position under the side bar.
+- Never make a composer first responder while its card is animating. UIKit gives the keyboard
+  the navigation transition itself, so it can slide in from the side and briefly use the wrong
+  appearance. Either wait for the native transition coordinator before focusing, or open a draft
+  without a card push when it should go straight to the keyboard.
 
 ## Native media presentations
 

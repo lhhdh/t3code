@@ -15,7 +15,7 @@ import {
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useAuth, useUser } from "@clerk/expo";
-import { useNavigation, useNavigationState } from "@react-navigation/native";
+import { useNavigation, useNavigationState, useRoute } from "@react-navigation/native";
 import { use, type ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+import { WorkspaceToolbar } from "../layout/workspace/WorkspaceToolbar";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
@@ -36,6 +37,26 @@ import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
 
 export function SettingsRouteScreen() {
+  const route = useRoute();
+  // A standalone card draws the native header, so use the bare list to avoid a second bar.
+  return (route.params as { readonly standalone?: boolean } | undefined)?.standalone === true ? (
+    <SettingsCardScreen />
+  ) : (
+    <SettingsTabScreen />
+  );
+}
+
+function SettingsCardScreen() {
+  const { startNewTask } = useAdaptiveWorkspaceLayout();
+  return (
+    <>
+      <WorkspaceToolbar settings onNewTask={startNewTask} />
+      <WorkspaceSettingsList />
+    </>
+  );
+}
+
+function SettingsTabScreen() {
   const list = useSettingsListPlacement();
   return <SettingsListScreen sidebar={list.sidebar} selected={list.selected} />;
 }

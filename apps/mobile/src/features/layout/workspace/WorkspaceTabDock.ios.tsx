@@ -4,7 +4,6 @@ import { View, type NativeSyntheticEvent, type ViewProps } from "react-native";
 
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
-import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 
 type ComposeAction = "compose" | "folder" | "settings";
@@ -32,8 +31,17 @@ export function WorkspaceTabDock(_props: { readonly placement: "column" | "windo
   const workspace = useWorkspaceTabs()!;
   const { colors, colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
-  const selectTab = useSelectWorkspaceTab();
   const navigation = useNavigation();
+  // Settings lives on the root stack; this dock sits in a child navigator, so walk up
+  // to the navigator that actually knows the route and push it there.
+  const rootNavigation = (routeName: string) => {
+    let current = navigation;
+    while (true) {
+      const parent = current.getParent();
+      if (current.getState()?.routeNames?.includes(routeName) || !parent) return current;
+      current = parent;
+    }
+  };
   if (!compose) return null;
 
   return (
@@ -51,10 +59,13 @@ export function WorkspaceTabDock(_props: { readonly placement: "column" | "windo
         onComposeAction={({ nativeEvent }) => {
           switch (nativeEvent.action) {
             case "folder":
-              navigation.dispatch(StackActions.push("AddProjectNew", {}));
+              rootNavigation("AddProjectNew").dispatch(StackActions.push("AddProjectNew", {}));
               break;
             case "settings":
-              selectTab("settings");
+              // A standalone page pushes over the workspace like a chat, keeping native Back.
+              rootNavigation("Settings").dispatch(
+                StackActions.push("Settings", { standalone: true }),
+              );
               break;
             default:
               compose.onPress();
