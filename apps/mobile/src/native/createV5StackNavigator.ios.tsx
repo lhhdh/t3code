@@ -27,6 +27,7 @@ import {
   slotScreenOptions,
 } from "./v5-workspace-context";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Stack } from "react-native-screens";
 import { isDraftThreadRoute } from "../features/threads/thread-route-state";
 import { NativeScrollEdgeEffectsContext } from "./NativeScrollViewMarker";
@@ -169,11 +170,12 @@ export function V5CardStackView(
           if (!descriptor) return null;
           const options = slotScreenOptions(slot, route.key, descriptor.options);
           const attached = props.state.routes.some((current) => current.key === route.key);
+          const draft = isDraftThreadRoute(route);
           return (
             <Stack.Screen
               key={route.key}
               screenKey={route.key}
-              animatesPush={!isDraftThreadRoute(route)}
+              animatesPush={!draft}
               activityMode={
                 attached || screens.nativeCompletingPops.has(route.key) ? "attached" : "detached"
               }
@@ -271,7 +273,16 @@ export function V5CardStackView(
                     }
                   >
                     <NativeScrollEdgeEffectsContext value={options.scrollEdgeEffects}>
-                      {descriptor.render()}
+                      {draft ? (
+                        <Animated.View
+                          entering={FadeIn.duration(140).reduceMotion(ReduceMotion.System)}
+                          style={{ flex: 1 }}
+                        >
+                          {descriptor.render()}
+                        </Animated.View>
+                      ) : (
+                        descriptor.render()
+                      )}
                     </NativeScrollEdgeEffectsContext>
                   </NativeColumnContent>
                 </NavigationRouteContext>

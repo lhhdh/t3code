@@ -178,7 +178,7 @@ index 6a2a205..4f42b64 100644
 +
  }
 diff --git a/ios/Shared/MenuViewImplementation.swift b/ios/Shared/MenuViewImplementation.swift
-index 5c4e0da..22ebcc5 100644
+index 5c4e0da..c8a2d71 100644
 --- a/ios/Shared/MenuViewImplementation.swift
 +++ b/ios/Shared/MenuViewImplementation.swift
 @@ -17,7 +17,7 @@ public class MenuViewImplementation: UIButton {
@@ -190,20 +190,19 @@ index 5c4e0da..22ebcc5 100644
              }
              self.setup()
          }
-@@ -52,6 +52,12 @@ public class MenuViewImplementation: UIButton {
+@@ -52,6 +52,11 @@ public class MenuViewImplementation: UIButton {
  
      @objc public var hitSlop: UIEdgeInsets = .zero
  
-+    // UIKit's context-menu hold is ~0.5s. A hold watcher recognizes the press at
-+    // 0.3s and expands the menu through the control's primary action, the
-+    // documented way to present it on demand.
++    // Present long-press through this host interaction only. The button's
++    // primary action uses a different compact menu/preview, so opening both
++    // makes the visible style depend on which path wins the press.
 +    private weak var hostInteraction: UIContextMenuInteraction?
-+    private weak var holdWatcher: MenuHoldWatcher?
 +
      override init(frame: CGRect) {
          super.init(frame: frame)
          let interaction = UIContextMenuInteraction(delegate: self)
-@@ -60,17 +66,102 @@ public class MenuViewImplementation: UIButton {
+@@ -60,17 +65,102 @@ public class MenuViewImplementation: UIButton {
      }
     
      public override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
@@ -261,8 +260,8 @@ index 5c4e0da..22ebcc5 100644
 +        }
 +        // A selection usually re-renders the trigger, so fade instead of landing on its old look.
 +        return didSelectAction ? nil : preview
-+    }
-+
+     }
+ 
 +    // The button is a transparent overlay: morph from the React content so UIKit hides and restores it.
 +    // iOS 26 only, and only for content with its own corner radius; otherwise keep UIButton's default.
 +    private func contentPreview() -> UITargetedPreview? {
@@ -277,8 +276,8 @@ index 5c4e0da..22ebcc5 100644
 +        parameters.backgroundColor = .clear
 +        parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: min(radius, bounds.height / 2, bounds.width / 2))
 +        return UITargetedPreview(view: target, parameters: parameters)
-     }
- 
++    }
++
 +    // Walks the content's full-size single-child chain for its corner radius. A preview of a view
 +    // above a glass effect view drops the glass until UIKit restores the source, so target the glass view.
 +    private func previewTarget(_ content: UIView) -> (UIView, CGFloat)? {
@@ -308,7 +307,7 @@ index 5c4e0da..22ebcc5 100644
      func setup () {
          let menu = UIMenu(title: _title,
              identifier: nil,
-@@ -86,8 +177,127 @@ public class MenuViewImplementation: UIButton {
+@@ -86,8 +176,101 @@ public class MenuViewImplementation: UIButton {
              }
          }
  
@@ -324,11 +323,7 @@ index 5c4e0da..22ebcc5 100644
 +        }
 +
          self.menu = menu
--        self.showsMenuAsPrimaryAction = !shouldOpenOnLongPress
-+        // The menu is the control's primary action so performPrimaryAction() can
-+        // present it on demand. In long-press mode the button is taken out of hit
-+        // testing, so only the host interaction reacts to touches.
-+        self.showsMenuAsPrimaryAction = true
+         self.showsMenuAsPrimaryAction = !shouldOpenOnLongPress
 +        // In long-press mode the button must not intercept touches: as a
 +        // full-bounds contentView it sits IN FRONT of the React children of
 +        // the hosting component view, which would swallow their taps (e.g. a
@@ -395,29 +390,13 @@ index 5c4e0da..22ebcc5 100644
 +                existing.view?.removeInteraction(existing)
 +                hostInteraction = nil
 +            }
-+            if let watcher = holdWatcher {
-+                watcher.view?.removeGestureRecognizer(watcher)
-+                holdWatcher = nil
-+            }
 +            return
 +        }
 +        if hostInteraction?.view !== host {
 +            if let existing = hostInteraction { existing.view?.removeInteraction(existing) }
-+            // Keep the button's own interaction available to performPrimaryAction()
-+            // and use a separate one here for the standard long-press fallback.
 +            let interaction = UIContextMenuInteraction(delegate: self)
 +            host.addInteraction(interaction)
 +            hostInteraction = interaction
-+        }
-+        if holdWatcher?.view !== host {
-+            if let existing = holdWatcher { existing.view?.removeGestureRecognizer(existing) }
-+            let watcher = MenuHoldWatcher(target: nil, action: nil)
-+            watcher.cancelsTouchesInView = false
-+            watcher.delaysTouchesBegan = false
-+            watcher.delaysTouchesEnded = false
-+            watcher.onHold = { [weak self] in self?.presentMenuEarly() }
-+            host.addGestureRecognizer(watcher)
-+            holdWatcher = watcher
 +        }
 +    }
 +
@@ -427,78 +406,16 @@ index 5c4e0da..22ebcc5 100644
 +        guard let existing = hostInteraction else { return }
 +        existing.view?.removeInteraction(existing)
 +        hostInteraction = nil
-+    }
-+
-+    private func presentMenuEarly() {
-+        guard shouldOpenOnLongPress, let menu, !menu.children.isEmpty else { return }
-+        if #available(iOS 17.4, *) {
-+            self.performPrimaryAction()
-+        }
      }
  
      public override func reactSetFrame(_ frame: CGRect) {
-@@ -124,4 +334,63 @@ public class MenuViewImplementation: UIButton {
+@@ -124,4 +307,8 @@ public class MenuViewImplementation: UIButton {
      @objc func sendMenuOpen() {
          // NO-OP (should be overriden by parent)
      }
 +
 +    @objc func sendMenuInteractionStart() {
 +        // NO-OP (should be overriden by parent)
-+    }
-+}
-+
-+/// Tracks a press without ever recognizing, so it cannot cancel UIKit's own menu
-+/// interaction. Fires once the finger has stayed put for the shorter hold.
-+private final class MenuHoldWatcher: UIGestureRecognizer {
-+    var onTouchDown: (() -> Void)?
-+    var onHold: (() -> Void)?
-+
-+    private let holdDuration: TimeInterval = 0.3
-+    private let allowableMovement: CGFloat = 12
-+    private var startPoint = CGPoint.zero
-+    private var holdGeneration = 0
-+
-+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-+        super.touchesBegan(touches, with: event)
-+        guard state == .possible, let touch = touches.first else { return }
-+        startPoint = touch.location(in: view)
-+        onTouchDown?()
-+        // GCD rather than Timer: the main run loop sits in tracking mode while a
-+        // touch is down, where default-mode timers do not fire.
-+        holdGeneration += 1
-+        let generation = holdGeneration
-+        DispatchQueue.main.asyncAfter(deadline: .now() + holdDuration) { [weak self] in
-+            guard let self, self.holdGeneration == generation, self.state == .possible else { return }
-+            self.onHold?()
-+        }
-+    }
-+
-+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-+        super.touchesMoved(touches, with: event)
-+        guard let touch = touches.first else { return }
-+        let point = touch.location(in: view)
-+        if hypot(point.x - startPoint.x, point.y - startPoint.y) > allowableMovement {
-+            cancel()
-+        }
-+    }
-+
-+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-+        super.touchesEnded(touches, with: event)
-+        cancel()
-+    }
-+
-+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-+        super.touchesCancelled(touches, with: event)
-+        cancel()
-+    }
-+
-+    override func reset() {
-+        super.reset()
-+        cancel()
-+    }
-+
-+    private func cancel() {
-+        holdGeneration += 1
 +    }
  }
 diff --git a/ios/Shared/RCTMenuItem.swift b/ios/Shared/RCTMenuItem.swift
