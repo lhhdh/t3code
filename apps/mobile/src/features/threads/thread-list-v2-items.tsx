@@ -1237,13 +1237,16 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     [gt, props.autoSettleOptOutSupported, thread.autoSettleDisabledAt],
   );
   const canTurnIntoProject = canTurnThreadIntoProject(thread);
+  const renameMenuItem = useMemo<MenuAction>(
+    () => ({
+      id: "rename",
+      title: gt({ context: "verb, thread action" })`Rename`,
+      image: "square.and.pencil",
+    }),
+    [gt],
+  );
   const titleMenuItems = useMemo<MenuAction[]>(
     () => [
-      {
-        id: "rename",
-        title: gt({ context: "verb, thread action" })`Rename`,
-        image: "square.and.pencil",
-      },
       ...buildThreadTitleRegenerationMenuItems(
         {
           supported: props.titleRegenerationSupported,
@@ -1282,6 +1285,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       title: m(action.title),
     });
     const direct: MenuAction[] = [
+      // Renaming is the one action reached often enough to keep off the More submenu.
+      renameMenuItem,
       ...(thread.branch
         ? [
             {
@@ -1408,6 +1413,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     snoozedRow,
     gt,
     m,
+    renameMenuItem,
     swipeActions.secondary,
     thread.branch,
     titleMenuItems,
