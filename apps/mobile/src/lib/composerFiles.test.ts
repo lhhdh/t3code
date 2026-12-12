@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   cacheUri: "file:///caches",
   pickFile: vi.fn(),
   pickMedia: vi.fn(),
+  captureMedia: vi.fn(),
+  requestCameraPermission: vi.fn(),
   copy: vi.fn(),
   delete: vi.fn(),
   open: vi.fn(),
@@ -89,7 +91,11 @@ vi.mock("expo-file-system", () => {
   };
 });
 
-vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: mocks.pickMedia }));
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: mocks.pickMedia,
+  launchCameraAsync: mocks.captureMedia,
+  requestCameraPermissionsAsync: mocks.requestCameraPermission,
+}));
 vi.mock("expo-document-picker", () => ({ getDocumentAsync: mocks.pickFile }));
 vi.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg", PNG: "png", WEBP: "webp" },
@@ -122,6 +128,8 @@ describe("composer file attachments", () => {
     mocks.cacheUri = "file:///caches";
     mocks.pickFile.mockReset();
     mocks.pickMedia.mockReset();
+    mocks.captureMedia.mockReset();
+    mocks.requestCameraPermission.mockReset();
     mocks.copy.mockReset();
     mocks.delete.mockReset();
     mocks.open.mockReset();
@@ -224,6 +232,35 @@ describe("composer file attachments", () => {
         });
       },
     );
+
+    it("captures a camera photo through the same attachment pipeline", async () => {
+      mocks.requestCameraPermission.mockResolvedValue({ granted: true });
+      mocks.captureMedia.mockResolvedValue({
+        canceled: false,
+        assets: [{ ...photo, uri: "file:///camera/photo.heic" }],
+      });
+
+      const result = await pickComposerMedia({ existingCount: 0, source: "camera" });
+
+      expect(mocks.requestCameraPermission).toHaveBeenCalledOnce();
+      expect(mocks.captureMedia).toHaveBeenCalledWith(expect.objectContaining({ base64: false }));
+      expect(mocks.pickMedia).not.toHaveBeenCalled();
+      expect(result.error).toBeNull();
+      expect(result.attachments).toHaveLength(1);
+      expect(result.attachments[0]).toEqual(
+        expect.objectContaining({ type: "image", mimeType: "image/jpeg", name: "photo.jpg" }),
+      );
+    });
+
+    it("does not open the camera when permission is denied", async () => {
+      mocks.requestCameraPermission.mockResolvedValue({ granted: false });
+
+      const result = await pickComposerMedia({ existingCount: 0, source: "camera" });
+
+      expect(mocks.captureMedia).not.toHaveBeenCalled();
+      expect(result.attachments).toEqual([]);
+      expect(result.error).not.toBeNull();
+    });
 
     it.each([{ extension: "png", mimeType: "image/png", base64: "iVBORw0KGgo=" }])(
       "keeps original $extension bytes from the picker file",

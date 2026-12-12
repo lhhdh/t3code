@@ -284,6 +284,10 @@ const config: ExpoConfig = {
       },
       NSLocalNetworkUsageDescription:
         "Allow T3 Code to connect to T3 Code servers on your local network or tailnet.",
+      // expo-media-library 58's plugin drops its own permission mod, and iOS kills the app
+      // without this key the moment the composer asks for photo access.
+      NSPhotoLibraryUsageDescription:
+        "Allow T4 to show recent screenshots and photos as attachment suggestions.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
       NSPhotoLibraryAddUsageDescription:
@@ -421,7 +425,7 @@ const config: ExpoConfig = {
     [
       "expo-camera",
       {
-        cameraPermission: "Allow T3 Code to access your camera so you can scan pairing QR codes.",
+        cameraPermission: "Allow T3 Code to use your camera for QR codes and photo attachments.",
         microphonePermission: false,
         barcodeScannerEnabled: true,
         recordAudioAndroid: false,
@@ -430,9 +434,22 @@ const config: ExpoConfig = {
     [
       "expo-image-picker",
       {
-        photosPermission: false,
+        // `false` deletes NSPhotoLibraryUsageDescription, and the recent-photo suggestion
+        // needs it; both features share the same photo-library permission.
+        photosPermission:
+          "Allow T4 to show recent screenshots and photos as attachment suggestions.",
+        cameraPermission: "Allow T3 Code to use your camera for QR codes and photo attachments.",
         // `false` makes this plugin add RECORD_AUDIO to blockedPermissions, breaking Android dictation.
         microphonePermission: "Allow T3 Code to use your microphone for voice input.",
+      },
+    ],
+    [
+      "expo-media-library",
+      {
+        photosPermission:
+          "Allow T3 Code to show recent screenshots and photos as attachment suggestions.",
+        savePhotosPermission: false,
+        granularPermissions: ["photo"],
       },
     ],
     [

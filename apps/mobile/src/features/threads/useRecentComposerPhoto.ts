@@ -1,0 +1,70 @@
+import { requireNativeModule } from "expo";
+import { useEffect, useState } from "react";
+
+/** Keep the suggestion close enough to ChatGPT's "recent photo" shortcut. */
+const RECENT_PHOTO_WINDOW_MS = 5 * 60 * 1000;
+
+export interface RecentComposerPhoto {
+  readonly id: string;
+  readonly thumbnailUri: string;
+  readonly filename: string;
+}
+
+const native = requireNativeModule<{
+  latestScreenshot(windowMs: number): Promise<{ id: string; thumbnailUri?: string } | null>;
+  attach(id: string): Promise<{ uri: string; filename: string; mimeType: string } | null>;
+  addListener(event: "onChange", listener: () => void): { remove(): void };
+}>("T3RecentPhoto");
+
+/**
+ * PhotoKit keeps working where expo-media-library could not: limited-library access,
+ * screenshots still uploading to iCloud, and changes made while the app was suspended.
+ */
+export function useRecentComposerPhoto(enabled: boolean): RecentComposerPhoto | null {
+  const [photo, setPhoto] = useState<RecentComposerPhoto | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the photo library and follows its change events while the composer is active
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+
+    const refresh = async () => {
+      try {
+        const found = await native.latestScreenshot(RECENT_PHOTO_WINDOW_MS);
+        if (cancelled) return;
+        if (!found?.thumbnailUri) {
+          setPhoto(null);
+          return;
+        }
+        setPhoto({
+          id: found.id,
+          thumbnailUri: found.thumbnailUri,
+          filename: "recent-photo.jpg",
+        });
+      } catch {
+        if (!cancelled) setPhoto(null);
+      }
+    };
+
+    void refresh();
+    const subscription = native.addListener("onChange", () => {
+      void refresh();
+    });
+    return () => {
+      cancelled = true;
+      subscription.remove();
+    };
+  }, [enabled]);
+
+  return photo;
+}
+
+/** Exports the original asset, not the cached thumbnail, for upload. */
+export async function attachRecentComposerPhoto(assetId: string): Promise<string | null> {
+  try {
+    const exported = await native.attach(assetId);
+    return exported?.uri ?? null;
+  } catch {
+    return null;
+  }
+}

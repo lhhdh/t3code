@@ -63,6 +63,8 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ComposerAttachmentButton } from "./ComposerAttachmentButton";
+import { ComposerRecentPhotoSuggestion } from "./ComposerRecentPhotoSuggestion";
+import { attachRecentComposerPhoto, useRecentComposerPhoto } from "./useRecentComposerPhoto";
 import {
   ComposerAttachmentStrip,
   ComposerAttachmentThumbnail,
@@ -180,6 +182,7 @@ export interface ThreadComposerProps {
   readonly hidden: boolean;
   readonly editorRef?: RefObject<ComposerEditorHandle | null>;
   readonly onChangeDraftMessage: (value: string) => void;
+  readonly onCaptureDraftMedia: () => Promise<void>;
   readonly onPickDraftMedia: () => Promise<void>;
   readonly onPickDraftFiles: () => Promise<void>;
   readonly onNativePasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;
@@ -274,6 +277,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const fallbackInputRef = useRef<ComposerEditorHandle>(null);
   const inputRef = props.editorRef ?? fallbackInputRef;
   const [isFocused, setIsFocused] = useState(false);
+  const [dismissedRecentPhotoId, setDismissedRecentPhotoId] = useState<string | null>(null);
   const draftFocusStartedRef = useRef(false);
   const draftFocusEffectRanRef = useRef(false);
   const pendingPastedTextAttachmentCountRef = useRef(0);
@@ -306,6 +310,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const [previewVideo, setPreviewVideo] = useState<VideoPreviewSource | null>(null);
   const composerOwnerKey = scopedThreadKey(props.environmentId, props.selectedThread.id);
   const composerDraftKey = props.draftKey ?? composerOwnerKey;
+  const recentPhoto = useRecentComposerPhoto(isFocused && !props.hidden);
+  const visibleRecentPhoto =
+    recentPhoto && recentPhoto.id !== dismissedRecentPhotoId ? recentPhoto : null;
   const readResetGeneration = useComposerDraftResetGeneration(composerDraftKey);
   const {
     text: draftMessage,
@@ -850,6 +857,22 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
+        {visibleRecentPhoto && !isSubmissionLocked ? (
+          <ComposerRecentPhotoSuggestion
+            photo={visibleRecentPhoto}
+            disabled={isSubmissionLocked}
+            onAttach={() => {
+              void attachRecentComposerPhoto(visibleRecentPhoto.id).then((uri) => {
+                if (!uri) return;
+                void props.onNativePasteImages([uri]).then((attached) => {
+                  if (attached) setDismissedRecentPhotoId(visibleRecentPhoto.id);
+                });
+              });
+            }}
+            onDismiss={() => setDismissedRecentPhotoId(visibleRecentPhoto.id)}
+          />
+        ) : null}
+
         <ComposerSurface
           animateLayout={false}
           style={{
@@ -895,6 +918,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 size={usesLargeControls ? "large" : "regular"}
                 disabled={isSubmissionLocked}
                 supportsFiles={props.serverConfig !== null}
+                onCaptureMedia={props.onCaptureDraftMedia}
                 onPickMedia={props.onPickDraftMedia}
                 onPickFiles={props.onPickDraftFiles}
               />

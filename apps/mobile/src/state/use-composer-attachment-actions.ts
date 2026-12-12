@@ -72,22 +72,27 @@ export function useComposerAttachmentActions(props: {
     ];
     if (problems.length) Dialog.alert(title, problems.join("\n\n"));
   };
-  const onPickDraftMedia = async () => {
+  const pickMedia = async (source: "library" | "camera") => {
     const key = props.draftKey;
     if (!key || props.locked) return;
     const insertion = captureComposerDraftInsertion(key);
     await withDraftOperation(key, async (signal) => {
       const result = await pickComposerMedia({
+        source,
         existingCount: countComposerDraftAttachmentsAfterSelection(key, insertion),
         maxVideoBytes: capabilities?.fileAttachments?.maxUploadBytes,
       });
       report(
-        m(msg("Could not attach photo or video")),
+        source === "camera"
+          ? m(msg("Could not attach photo"))
+          : m(msg("Could not attach photo or video")),
         result.error,
         await append(key, signal, result.attachments, insertion),
       );
     });
   };
+  const onPickDraftMedia = () => pickMedia("library");
+  const onCaptureDraftMedia = () => pickMedia("camera");
   const onPickDraftFiles = async () => {
     const key = props.draftKey;
     if (!key || props.locked) return;
@@ -206,6 +211,7 @@ export function useComposerAttachmentActions(props: {
   };
   return {
     onPickDraftMedia,
+    onCaptureDraftMedia,
     onPickDraftFiles,
     onNativePasteImages,
     onNativePasteText,
