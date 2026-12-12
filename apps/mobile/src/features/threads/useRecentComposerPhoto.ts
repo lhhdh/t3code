@@ -1,5 +1,6 @@
 import { requireNativeModule } from "expo";
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 
 /** Keep the suggestion close enough to ChatGPT's "recent photo" shortcut. */
 const RECENT_PHOTO_WINDOW_MS = 5 * 60 * 1000;
@@ -47,12 +48,22 @@ export function useRecentComposerPhoto(enabled: boolean): RecentComposerPhoto | 
     };
 
     void refresh();
-    const subscription = native.addListener("onChange", () => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const refreshSoon = () => {
       void refresh();
+      // The screenshot can still be saving when the app comes back; look again once it lands.
+      if (retry !== undefined) clearTimeout(retry);
+      retry = setTimeout(() => void refresh(), 1500);
+    };
+    const subscription = native.addListener("onChange", refreshSoon);
+    const appState = AppState.addEventListener("change", (next) => {
+      if (next === "active") refreshSoon();
     });
     return () => {
       cancelled = true;
+      if (retry !== undefined) clearTimeout(retry);
       subscription.remove();
+      appState.remove();
     };
   }, [enabled]);
 

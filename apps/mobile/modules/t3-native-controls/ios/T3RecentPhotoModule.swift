@@ -74,25 +74,23 @@ public final class T3RecentPhotoModule: Module {
     }
   }
 
-  /// The newest screenshot inside the window, or failing that the newest photo.
+  /// The newest image inside the window, screenshot or camera photo alike.
   private static func latestAsset(windowMs: Double) -> PHAsset? {
     let cutoff = Date().addingTimeInterval(-windowMs / 1000)
     let options = PHFetchOptions()
     options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
     options.fetchLimit = 50
     let assets = PHAsset.fetchAssets(with: .image, options: options)
-    var fallback: PHAsset?
-    var screenshot: PHAsset?
+    var latest: PHAsset?
     assets.enumerateObjects { asset, _, stop in
-      guard let created = asset.creationDate, created >= cutoff else { return }
-      if asset.mediaSubtypes.contains(.photoScreenshot) {
-        screenshot = asset
+      guard let created = asset.creationDate, created >= cutoff else {
         stop.pointee = true
-      } else if fallback == nil {
-        fallback = asset
+        return
       }
+      latest = asset
+      stop.pointee = true
     }
-    return screenshot ?? fallback
+    return latest
   }
 
   private static func thumbnailUri(for asset: PHAsset) async -> String? {
@@ -112,7 +110,16 @@ public final class T3RecentPhotoModule: Module {
       }
     }
     guard let image, let data = image.jpegData(compressionQuality: 0.8) else { return nil }
-    let url = cacheDirectory().appendingPathComponent("recent-thumb.jpg")
+    let directory = cacheDirectory()
+    // A fixed filename makes every refresh reuse the same URI, and the image cache then
+    // keeps painting the first thumbnail forever. Name each render after its asset.
+    let stamp = Int(Date().timeIntervalSince1970 * 1000)
+    let url = directory.appendingPathComponent("recent-thumb-\(stamp).jpg")
+    if let stale = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+      for file in stale where file.lastPathComponent.hasPrefix("recent-thumb-") && file != url {
+        try? FileManager.default.removeItem(at: file)
+      }
+    }
     do {
       try data.write(to: url, options: .atomic)
       return url.absoluteString
