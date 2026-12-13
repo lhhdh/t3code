@@ -270,6 +270,6 @@ export function SubagentMetadataSegments(props: {
           </Text>
         </View>
       ))}
-    </>
+    </View>
   );
 }

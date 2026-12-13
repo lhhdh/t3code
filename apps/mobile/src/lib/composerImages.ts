@@ -486,11 +486,10 @@ export async function pickComposerImages(input: {
 }
 
 export async function pickComposerMedia(input: {
-  readonly source?: ComposerMediaSource;
+  readonly source?: ComposerMediaSource | "camera";
   readonly existingCount: number;
   readonly maxVideoBytes?: number;
   readonly acceptSelection?: () => boolean;
-  readonly source?: "library" | "camera";
 }): Promise<{
   readonly attachments: ReadonlyArray<DraftComposerAttachment>;
   readonly error: string | null;
@@ -508,7 +507,6 @@ export async function pickComposerMedia(input: {
   const source = input.source ?? "library";
   // Android pickers report background state; guard against deferred restarts mid-pick.
   const endHandoff = beginForegroundHandoff();
-  const source = input.source ?? "library";
   let result:
     | Awaited<ReturnType<typeof imagePicker.launchCameraAsync>>
     | Awaited<ReturnType<typeof imagePicker.launchImageLibraryAsync>>;

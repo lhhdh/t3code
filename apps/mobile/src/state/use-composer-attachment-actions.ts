@@ -84,7 +84,6 @@ export function useComposerAttachmentActions(props: {
       const result = await pickComposerMedia({
         source,
         existingCount: countComposerDraftAttachmentsAfterSelection(key, insertion),
-        source,
         maxVideoBytes: capabilities?.fileAttachments?.maxUploadBytes,
         resizeImages: await loadResizeImageAttachments(),
       });
