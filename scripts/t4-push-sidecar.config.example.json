@@ -1,0 +1,12 @@
+{
+  "dbPath": "~/.t3/userdata/statev2.sqlite",
+  "deviceTokenFile": "~/.config/t4-push/device-token",
+  "environmentIdFile": "~/.t3/userdata/environment-id",
+  "privateKeyPath": "~/.config/t4-push/AuthKey_XXXXXXXXXX.p8",
+  "keyId": "XXXXXXXXXX",
+  "teamId": "XXXXXXXXXX",
+  "bundleId": "com.example.app",
+  "apnsHost": "https://api.push.apple.com",
+  "stateFile": "~/.config/t4-push/sidecar-state.json",
+  "pollMs": 2000
+}

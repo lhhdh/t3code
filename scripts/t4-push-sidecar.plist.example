@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.t4-push-sidecar</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>/path/to/t3code/scripts/t4-push-sidecar.mjs</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/you</string>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>T4_PUSH_SIDECAR_CONFIG</key>
+    <string>/Users/you/.config/t4-push/sidecar.config.json</string>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>/path/to/t3code</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/you/Library/Logs/t4-push-sidecar.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/you/Library/Logs/t4-push-sidecar.log</string>
+</dict>
+</plist>
