@@ -134,6 +134,10 @@ import * as Keybindings from "./keybindings.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as ServerOwnership from "./serverOwnership.ts";
 import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
+import * as ApnsPushClient from "./push/ApnsPushClient.ts";
+import * as LocalPushNotifier from "./push/LocalPushNotifier.ts";
+import * as PushDeviceService from "./push/PushDeviceService.ts";
+import * as PushDevices from "./persistence/PushDevices.ts";
 import { hasCloudPublicConfig } from "./cloud/publicConfig.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import * as ManagedLimits from "./policy/managedLimits.ts";
@@ -752,6 +756,10 @@ const layerServerRestart = Layer.effect(
 
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
+  LocalPushNotifier.layer.pipe(
+    Layer.provideMerge(PushDeviceService.layer.pipe(Layer.provideMerge(PushDevices.layer))),
+    Layer.provideMerge(ApnsPushClient.layer),
+  ),
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   HeldHooksWaker.layer,
   layerThreadSettlementWorker,

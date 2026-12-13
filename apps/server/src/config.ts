@@ -112,6 +112,10 @@ export class ServerConfig extends Context.Service<
     readonly logWebSocketEvents: boolean;
     readonly tailscaleServeEnabled: boolean;
     readonly tailscaleServePort: number;
+    readonly apnsKeyId?: string | undefined;
+    readonly apnsTeamId?: string | undefined;
+    readonly apnsPrivateKeyPath?: string | undefined;
+    readonly apnsBundleId?: string | undefined;
   }
 >()("t3/config/ServerConfig") {
   static readonly layerTest = (
@@ -260,6 +264,10 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
     logWebSocketEvents: false,
     tailscaleServeEnabled: false,
     tailscaleServePort: 443,
+    apnsKeyId: undefined,
+    apnsTeamId: undefined,
+    apnsPrivateKeyPath: undefined,
+    apnsBundleId: undefined,
     port: 0,
     host: undefined,
     desktopBootstrapToken: undefined,

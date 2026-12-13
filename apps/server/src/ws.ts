@@ -115,6 +115,7 @@ import {
   RpcClientId,
   EnvironmentAuthorizationError,
   ThreadId,
+  PushDeviceRegistrationError,
   type TerminalMetadataStreamEvent,
   type PullRequestRef,
   WS_METHODS,
@@ -210,6 +211,7 @@ import * as NpmRelease from "./cloud/npmRelease.ts";
 import * as RelayTracing from "./cloud/relayTracing.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
+import * as PushDeviceService from "./push/PushDeviceService.ts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
@@ -3085,6 +3087,52 @@ export const layerWsRpc = (
               : serverSettings.updateProviderInstance(providerInstanceMutation, nextPatch);
             return ServerSettings.redactServerSettingsForClient(settings, settingsClient);
           }),
+        [WS_METHODS.pushRegisterDevice]: (input) =>
+          Effect.serviceOption(PushDeviceService.PushDeviceService).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new PushDeviceRegistrationError({
+                      operation: "register",
+                      cause: "Push device storage is unavailable.",
+                    }),
+                  ),
+                onSome: (pushDevices) =>
+                  pushDevices
+                    .register(input)
+                    .pipe(
+                      Effect.mapError(
+                        (cause) =>
+                          new PushDeviceRegistrationError({ operation: "register", cause }),
+                      ),
+                    ),
+              }),
+            ),
+          ),
+        [WS_METHODS.pushUnregisterDevice]: (input) =>
+          Effect.serviceOption(PushDeviceService.PushDeviceService).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new PushDeviceRegistrationError({
+                      operation: "unregister",
+                      cause: "Push device storage is unavailable.",
+                    }),
+                  ),
+                onSome: (pushDevices) =>
+                  pushDevices
+                    .unregister(input.deviceId)
+                    .pipe(
+                      Effect.mapError(
+                        (cause) =>
+                          new PushDeviceRegistrationError({ operation: "unregister", cause }),
+                      ),
+                    ),
+              }),
+            ),
+          ),
         [WS_METHODS.serverDiscoverSourceControl]: (_input) => sourceControlDiscovery.discover,
         [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),
         [WS_METHODS.serverGetTraceDiagnostics]: (_input) =>

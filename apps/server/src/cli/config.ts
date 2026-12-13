@@ -174,6 +174,22 @@ const EnvServerConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
+  apnsKeyId: Config.String("T3CODE_APNS_KEY_ID").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
+  apnsTeamId: Config.String("T3CODE_APNS_TEAM_ID").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
+  apnsPrivateKeyPath: Config.String("T3CODE_APNS_PRIVATE_KEY_PATH").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
+  apnsBundleId: Config.String("T3CODE_APNS_BUNDLE_ID").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
   lan: Config.Boolean("T3CODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
@@ -561,6 +577,10 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     logWebSocketEvents,
     tailscaleServeEnabled,
     tailscaleServePort,
+    apnsKeyId: env.apnsKeyId,
+    apnsTeamId: env.apnsTeamId,
+    apnsPrivateKeyPath: env.apnsPrivateKeyPath,
+    apnsBundleId: env.apnsBundleId,
   };
 
   return config;

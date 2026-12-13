@@ -44,6 +44,7 @@ import {
   setLiveActivityUpdatesEnabled,
 } from "../agent-awareness/liveActivityPreferences";
 import { requestAgentNotificationPermission } from "../agent-awareness/notificationPermissions";
+import { refreshDirectServerPushRegistration } from "../agent-awareness/directServerRegistration";
 import {
   agentAwarenessNotificationsReady,
   getAgentAwarenessRegistrationStatus,
@@ -257,7 +258,13 @@ function ConfiguredSettingsNotificationsRouteScreen() {
       runtime.runPromiseExit(
         requestAgentNotificationPermission.pipe(
           Effect.tap((permission) =>
-            permission.type === "granted" ? refreshAgentAwarenessRegistration() : Effect.void,
+            permission.type === "granted"
+              ? refreshAgentAwarenessRegistration().pipe(
+                  Effect.andThen(() =>
+                    Effect.promise(() => refreshDirectServerPushRegistration(true)),
+                  ),
+                )
+              : Effect.void,
           ),
         ),
       ),
