@@ -1,4 +1,5 @@
 import * as Notifications from "expo-notifications";
+import { AppState } from "react-native";
 
 import { setAndroidThreadOnScreen } from "./androidNotifications";
 import { foregroundNotificationBehavior } from "./foregroundNotificationBehavior";
@@ -20,9 +21,17 @@ export function setAgentNotificationPathname(pathname: string): void {
  */
 export function installAgentNotificationNavigation(navigate: (href: string) => void): () => void {
   const handledResponseIds = new Set<string>();
+  const clearDeliveredNotifications = (): void => {
+    void Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+    void Notifications.setBadgeCountAsync(0).catch(() => undefined);
+  };
   Notifications.setNotificationHandler({
     handleNotification: (notification) =>
       Promise.resolve(foregroundNotificationBehavior(notification, deepLinkOnScreen)),
+  });
+  clearDeliveredNotifications();
+  const appStateSubscription = AppState.addEventListener("change", (state) => {
+    if (state === "active") clearDeliveredNotifications();
   });
 
   const handleResponse = (response: Notifications.NotificationResponse): void => {
@@ -36,6 +45,7 @@ export function installAgentNotificationNavigation(navigate: (href: string) => v
   });
 
   return () => {
+    appStateSubscription.remove();
     subscription.remove();
     Notifications.setNotificationHandler(null);
   };
