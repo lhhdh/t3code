@@ -1130,6 +1130,10 @@ describe("CodexAdapterV2 session initialize", () => {
     transcript: CodexReplay.CodexAppServerReplayTranscript,
     beforeEmitInbound?: CodexReplay.CodexAppServerReplayDriver["beforeEmitInbound"],
     compatibility?: CodexAdapterV2.CodexAdapterV2Options["compatibility"],
+    catalog?: Pick<
+      CodexAdapterV2.CodexAdapterV2Options,
+      "snapshot" | "refreshSnapshot" | "resolveRuntime"
+    >,
   ) =>
     Effect.gen(function* () {
       const driver = yield* CodexReplay.makeReplayDriver(
@@ -1142,6 +1146,7 @@ describe("CodexAdapterV2 session initialize", () => {
         settings: DEFAULT_CODEX_SETTINGS,
         environment: {},
         ...(compatibility === undefined ? {} : { compatibility }),
+        ...catalog,
         clientFactory: {
           open: (openInput) =>
             Layer.build(CodexReplay.layerReplayWithDriver(driver)).pipe(
@@ -1399,6 +1404,57 @@ describe("CodexAdapterV2 session initialize", () => {
     nativeTurnId: "turn-unanswered",
     prompt: "Hello",
   });
+
+  it.effect("lets a slow managed catalog refresh finish after the first turn times out", () =>
+    Effect.gen(function* () {
+      const checking = yield* Deferred.make<void>();
+      const pending = {
+        status: "warning",
+        auth: { status: "unknown" },
+        models: [],
+        version: null,
+      } as const;
+      let published = false;
+      const session = yield* openReplaySession(
+        makeCodexReplayTranscript({ scenario: "slow-catalog", entries: turnPreamble }),
+        undefined,
+        undefined,
+        {
+          resolveRuntime: Effect.succeed({
+            config: DEFAULT_CODEX_SETTINGS,
+            environment: {},
+            revision: "account",
+          }),
+          snapshot: Effect.succeed(pending),
+          refreshSnapshot: Effect.gen(function* () {
+            yield* Deferred.succeed(checking, undefined);
+            yield* Effect.sleep("4 seconds");
+            published = true;
+            return { ...pending, status: "ready" as const };
+          }),
+        },
+      );
+      const threadId = ThreadId.make("thread-slow-catalog");
+      const turn = yield* session.runtime
+        .startTurn(
+          makeCodexTestTurnInput({
+            threadId,
+            providerThread: yield* session.ensureThread(threadId),
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("slow-catalog"),
+            text: "Hello",
+          }),
+        )
+        .pipe(Effect.exit, Effect.forkChild);
+      yield* Deferred.await(checking);
+      yield* TestClock.adjust("3 seconds");
+      assert.isTrue(Exit.isFailure(yield* Fiber.join(turn)));
+      assert.isFalse(published);
+      yield* TestClock.adjust("1 second");
+      assert.isTrue(published);
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   // regression: #24300 a stopped shared app-server left a loaded thread's next turn pending forever
   it.effect.each([
     {
