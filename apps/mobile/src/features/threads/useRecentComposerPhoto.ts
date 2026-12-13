@@ -34,16 +34,20 @@ export function useRecentComposerPhoto(enabled: boolean): RecentComposerPhoto | 
         const found = await native.latestScreenshot(RECENT_PHOTO_WINDOW_MS);
         if (cancelled) return;
         if (!found?.thumbnailUri) {
-          setPhoto(null);
+          // Once surfaced, keep the suggestion until it is used, dismissed, or replaced.
           return;
         }
-        setPhoto({
-          id: found.id,
-          thumbnailUri: found.thumbnailUri,
-          filename: "recent-photo.jpg",
-        });
+        setPhoto((current) =>
+          current?.id === found.id
+            ? current
+            : {
+                id: found.id,
+                thumbnailUri: found.thumbnailUri,
+                filename: "recent-photo.jpg",
+              },
+        );
       } catch {
-        if (!cancelled) setPhoto(null);
+        // Keep the current suggestion; a failed read should not remove it.
       }
     };
 
