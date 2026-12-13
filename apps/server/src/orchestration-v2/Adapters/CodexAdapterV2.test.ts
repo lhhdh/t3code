@@ -1409,8 +1409,8 @@ describe("CodexAdapterV2 session initialize", () => {
     Effect.gen(function* () {
       const checking = yield* Deferred.make<void>();
       const pending = {
-        status: "warning",
-        auth: { status: "unknown" },
+        status: "error",
+        auth: { status: "authenticated", type: "chatgpt" },
         models: [],
         version: null,
       } as const;
