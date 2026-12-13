@@ -15,6 +15,7 @@ import {
   pickComposerFiles,
   pickComposerMedia,
   removePersistedComposerAttachmentFile,
+  type ComposerMediaSource,
   type DraftComposerAttachment,
 } from "../lib/composerImages";
 import {
@@ -72,7 +73,7 @@ export function useComposerAttachmentActions(props: {
     ];
     if (problems.length) Dialog.alert(title, problems.join("\n\n"));
   };
-  const pickMedia = async (source: "library" | "camera") => {
+  const pickMedia = async (source: ComposerMediaSource) => {
     const key = props.draftKey;
     if (!key || props.locked) return;
     const insertion = captureComposerDraftInsertion(key);
@@ -83,7 +84,7 @@ export function useComposerAttachmentActions(props: {
         maxVideoBytes: capabilities?.fileAttachments?.maxUploadBytes,
       });
       report(
-        source === "camera"
+        source !== "library"
           ? m(msg("Could not attach photo"))
           : m(msg("Could not attach photo or video")),
         result.error,
@@ -91,8 +92,7 @@ export function useComposerAttachmentActions(props: {
       );
     });
   };
-  const onPickDraftMedia = () => pickMedia("library");
-  const onCaptureDraftMedia = () => pickMedia("camera");
+  const onPickDraftMedia = (source: ComposerMediaSource = "library") => pickMedia(source);
   const onPickDraftFiles = async () => {
     const key = props.draftKey;
     if (!key || props.locked) return;
@@ -211,7 +211,6 @@ export function useComposerAttachmentActions(props: {
   };
   return {
     onPickDraftMedia,
-    onCaptureDraftMedia,
     onPickDraftFiles,
     onNativePasteImages,
     onNativePasteText,
