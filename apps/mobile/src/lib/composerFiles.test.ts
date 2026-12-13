@@ -113,6 +113,8 @@ import {
 import { isForegroundHandoffActive } from "./foreground-handoff";
 
 const STORED = "file:///documents/t3-composer-attachments/attachment-id";
+const ONE_PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+XQAAAAASUVORK5CYII=";
 
 function sizeOtherFilesAs(bytes: number): void {
   mocks.size.mockImplementation((uri: string) => {
@@ -305,7 +307,7 @@ describe("composer file attachments", () => {
     };
 
     beforeEach(() => {
-      mocks.readBase64.mockResolvedValue("YWJj");
+      mocks.readBase64.mockResolvedValue(ONE_PIXEL_PNG);
     });
     const video: ImagePickerAsset = {
       uri: "file:///picker/clip.mov",
@@ -395,7 +397,7 @@ describe("composer file attachments", () => {
         assets: [{ uri: `file:///picker/${name}`, name, mimeType, size: 3 }],
       });
       sizeOtherFilesAs(3);
-      mocks.readBase64.mockResolvedValue("YWJj");
+      mocks.readBase64.mockResolvedValue(ONE_PIXEL_PNG);
 
       const result = await pickComposerFiles({ existingCount: 0 });
 
@@ -415,6 +417,27 @@ describe("composer file attachments", () => {
       });
       expect(mocks.manipulate).not.toHaveBeenCalled();
       expect(mocks.delete).not.toHaveBeenCalled();
+    });
+
+    it("rejects a file named like an image whose bytes do not decode", async () => {
+      mocks.pickFile.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: "file:///picker/shot.png", name: "shot.png", mimeType: "image/png" }],
+      });
+      sizeOtherFilesAs(33);
+      mocks.readBase64.mockResolvedValue(
+        Buffer.from("<!doctype html><title>404</title>").toString("base64"),
+      );
+      mocks.manipulate.mockReturnValue({
+        renderAsync: async () => {
+          throw new Error("Could not decode image");
+        },
+      });
+
+      const result = await pickComposerFiles({ existingCount: 0 });
+
+      expect(result).toEqual({ files: [], error: "'shot.png' is empty or could not be read." });
+      expect(mocks.delete).toHaveBeenCalledWith(`${STORED}-shot.png`);
     });
 
     it.each([{ name: "diagram.svg", mimeType: "image/svg+xml" }])(
