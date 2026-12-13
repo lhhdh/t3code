@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
 /** Keep the suggestion close enough to ChatGPT's "recent photo" shortcut. */
-const RECENT_PHOTO_WINDOW_MS = 5 * 60 * 1000;
+const RECENT_PHOTO_WINDOW_MS = 2 * 60 * 1000;
 
 export interface RecentComposerPhoto {
   readonly id: string;
