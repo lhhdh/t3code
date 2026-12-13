@@ -277,7 +277,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const fallbackInputRef = useRef<ComposerEditorHandle>(null);
   const inputRef = props.editorRef ?? fallbackInputRef;
   const [isFocused, setIsFocused] = useState(false);
-  const [dismissedRecentPhotoId, setDismissedRecentPhotoId] = useState<string | null>(null);
   const draftFocusStartedRef = useRef(false);
   const draftFocusEffectRanRef = useRef(false);
   const pendingPastedTextAttachmentCountRef = useRef(0);
@@ -310,9 +309,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const [previewVideo, setPreviewVideo] = useState<VideoPreviewSource | null>(null);
   const composerOwnerKey = scopedThreadKey(props.environmentId, props.selectedThread.id);
   const composerDraftKey = props.draftKey ?? composerOwnerKey;
-  const recentPhoto = useRecentComposerPhoto(isFocused && !props.hidden);
-  const visibleRecentPhoto =
-    recentPhoto && recentPhoto.id !== dismissedRecentPhotoId ? recentPhoto : null;
+  const { photo: visibleRecentPhoto, dismiss: dismissRecentPhoto } = useRecentComposerPhoto(
+    isFocused && !props.hidden,
+  );
   const readResetGeneration = useComposerDraftResetGeneration(composerDraftKey);
   const {
     text: draftMessage,
@@ -614,7 +613,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     if (inFlightThreadIdsRef.current.has(threadKey)) return;
     inFlightThreadIdsRef.current.add(threadKey);
     // Sending without attaching the suggestion means the user declined this photo.
-    if (visibleRecentPhoto) setDismissedRecentPhotoId(visibleRecentPhoto.id);
+    if (visibleRecentPhoto) dismissRecentPhoto(visibleRecentPhoto.id);
     await inputRef.current?.flushPendingInput();
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
     const stillSendable = () => {
@@ -867,11 +866,11 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               void attachRecentComposerPhoto(visibleRecentPhoto.id).then((uri) => {
                 if (!uri) return;
                 void props.onNativePasteImages([uri]).then((attached) => {
-                  if (attached) setDismissedRecentPhotoId(visibleRecentPhoto.id);
+                  if (attached) dismissRecentPhoto(visibleRecentPhoto.id);
                 });
               });
             }}
-            onDismiss={() => setDismissedRecentPhotoId(visibleRecentPhoto.id)}
+            onDismiss={() => dismissRecentPhoto(visibleRecentPhoto.id)}
           />
         ) : null}
 

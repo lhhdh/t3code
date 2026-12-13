@@ -11,6 +11,8 @@ export interface RecentComposerPhoto {
   readonly filename: string;
 }
 
+let dismissedPhotoId: string | null = null;
+
 const native = requireNativeModule<{
   latestScreenshot(windowMs: number): Promise<{ id: string; thumbnailUri?: string } | null>;
   attach(id: string): Promise<{ uri: string; filename: string; mimeType: string } | null>;
@@ -21,8 +23,16 @@ const native = requireNativeModule<{
  * PhotoKit keeps working where expo-media-library could not: limited-library access,
  * screenshots still uploading to iCloud, and changes made while the app was suspended.
  */
-export function useRecentComposerPhoto(enabled: boolean): RecentComposerPhoto | null {
+export function useRecentComposerPhoto(enabled: boolean): {
+  readonly photo: RecentComposerPhoto | null;
+  readonly dismiss: (id: string) => void;
+} {
   const [photo, setPhoto] = useState<RecentComposerPhoto | null>(null);
+  const [dismissedId, setDismissedId] = useState<string | null>(dismissedPhotoId);
+  const dismiss = (id: string) => {
+    dismissedPhotoId = id;
+    setDismissedId(id);
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the photo library and follows its change events while the composer is active
   useEffect(() => {
@@ -71,7 +81,10 @@ export function useRecentComposerPhoto(enabled: boolean): RecentComposerPhoto | 
     };
   }, [enabled]);
 
-  return photo;
+  return {
+    photo: photo && photo.id !== dismissedId ? photo : null,
+    dismiss,
+  };
 }
 
 /** Exports the original asset, not the cached thumbnail, for upload. */
