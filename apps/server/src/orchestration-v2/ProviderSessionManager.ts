@@ -1906,9 +1906,9 @@ export const layerWithOptions = (
 
       const releaseIfStillIdle = Effect.fn("ProviderSessionManager.releaseIfStillIdle")(
         function* (input: {
+          readonly forRestart?: boolean;
           readonly providerSessionId: ProviderSessionId;
           readonly generation: number;
-          readonly forRestart?: boolean;
         }): Effect.fn.Return<void> {
           const current = yield* Ref.get(sessions);
           const key = sessionKey(input.providerSessionId);
