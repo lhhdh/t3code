@@ -27,6 +27,7 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
+import { msg } from "gt-i18n";
 
 import * as DesktopBackendManager from "../backend/DesktopBackendManager.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
@@ -37,6 +38,7 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import { m } from "../i18n/messages.ts";
 import * as IpcChannels from "../ipc/channels.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopSshEnvironment from "../ssh/DesktopSshEnvironment.ts";
@@ -961,6 +963,12 @@ export const make = Effect.gen(function* () {
     );
   });
 
+  // The updater destroys the renderer. Once Electron starts installing it is too late to cancel.
+  const pauseForFileDrafts = Effect.gen(function* () {
+    yield* recoverFailedInstall(m(msg("Save or discard your file edits before updating.")));
+    return { accepted: true, completed: false, failed: true };
+  });
+
   const installDownloadedUpdate = (expectedVersion?: string) =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -997,14 +1005,22 @@ export const make = Effect.gen(function* () {
           return { accepted: false, completed: false, failed: false };
         }
 
+        if (yield* Ref.get(desktopState.fileDraftPending)) return yield* pauseForFileDrafts;
         yield* Ref.set(desktopState.quitting, true);
         yield* Ref.set(installRunningBackendsRef, []);
 
         return yield* Effect.gen(function* () {
           yield* writeUpdateRestartMarker;
           yield* writeUpdateInProgressMarker;
-          const { downloadedVersion } = yield* Ref.get(updateStateRef);
-          if (downloadedVersion !== null) yield* writeInstallRecord(downloadedVersion);
+          const state = yield* Ref.get(updateStateRef);
+          if (state.downloadedVersion !== null) {
+            if (state.errorContext === "install") {
+              yield* setState(
+                reduceDesktopUpdateStateOnDownloadComplete(state, state.downloadedVersion),
+              );
+            }
+            yield* writeInstallRecord(state.downloadedVersion);
+          }
           // Stop pooled backends and SSH tunnels before quitAndInstall can outrun their scope finalizers.
           const instances = yield* pool.list;
           // stop clears desiredRunning, so retain the recovery set beforehand.
@@ -1024,6 +1040,8 @@ export const make = Effect.gen(function* () {
             ],
             { concurrency: "unbounded" },
           );
+          // The user can start editing while the backends stop.
+          if (yield* Ref.get(desktopState.fileDraftPending)) return yield* pauseForFileDrafts;
           yield* electronUpdater.quitAndInstall({
             isSilent: true,
             isForceRunAfter: true,
