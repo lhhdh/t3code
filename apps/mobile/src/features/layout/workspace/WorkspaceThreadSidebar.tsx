@@ -13,6 +13,7 @@ import { usePendingTaskListActions } from "../../home/usePendingTaskListActions"
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../adaptive-workspace-context";
 import { openSettings } from "../../settings/settings-navigation";
 import { ThreadNavigationSidebar } from "../../threads/ThreadNavigationSidebar";
+import { useForkThread } from "../../threads/useForkThread";
 import { useOpenThreadPullRequests } from "../../threads/use-open-thread-pull-requests";
 import { useSelectWorkspaceDetail } from "./useSelectWorkspaceDetail";
 
@@ -48,6 +49,7 @@ export function WorkspaceThreadSidebar() {
     useAdaptiveWorkspaceLayout();
   const { panes, primarySidebarSearchQuery } = useWorkspacePaneState();
   const selectDetail = useSelectWorkspaceDetail();
+  const forkThread = useForkThread();
   const openThreadPullRequests = useOpenThreadPullRequests();
   const selectedThread = useNavigationState(selectedThreadKey);
   const selectThreadRoute = (params: ReactNavigation.RootParamList["Thread"]) =>
@@ -84,6 +86,7 @@ export function WorkspaceThreadSidebar() {
           },
         })
       }
+      onForkThread={forkThread}
       onOpenPendingTask={openPendingTask}
       onSelectThread={(thread) =>
         selectThreadRoute({

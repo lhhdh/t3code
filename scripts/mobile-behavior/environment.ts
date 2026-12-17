@@ -475,6 +475,24 @@ export const startEnvironment = Effect.fn("environment.start")(function* (
       });
       return targetThreadId;
     }),
+    /** A regular thread forked from `source`'s latest settled point. */
+    forkThread: Effect.fn("environment.forkThread")(function* (
+      source: ThreadId,
+      title: string,
+    ) {
+      const targetThreadId = ThreadId.make(yield* uuid);
+      yield* client["orchestration.dispatchCommand"]({
+        type: "thread.fork",
+        commandId: yield* command,
+        createdBy: "user",
+        creationSource: "server",
+        sourceThreadId: source,
+        targetThreadId,
+        sourcePoint: { type: "latest_stable" },
+        title,
+      });
+      return targetThreadId;
+    }),
     projection,
     launch,
     send,
