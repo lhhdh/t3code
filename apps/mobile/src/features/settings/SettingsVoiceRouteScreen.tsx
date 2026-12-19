@@ -288,6 +288,7 @@ export function SettingsVoiceRouteScreen() {
     <SettingsScreen title={gt`Voice`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         className="flex-1"
         contentContainerClassName="gap-3 px-5 pt-4"
