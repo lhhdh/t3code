@@ -158,16 +158,12 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
       return;
     }
 
-    if (
-      !appendReviewCommentToDraft({
-        environmentId,
-        threadId,
-        draft: reviewCommentComposerDraft(target, text),
-        attachments: attachmentsRef.current,
-      })
-    ) {
-      return;
-    }
+    appendReviewCommentToDraft({
+      environmentId,
+      threadId,
+      draft: reviewCommentComposerDraft(target, text),
+      attachments: attachmentsRef.current,
+    });
     scheduleUnusedComposerAttachmentCleanup(attachmentsRef.current);
     replaceAttachments([]);
     dismissComposer();
@@ -203,7 +199,7 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
                 accessibilityLabel={gt({
                   context: "verb, quotes selected code into the prompt",
                 })`Quote`}
-                icon="quote.bubble"
+                icon="text.bubble"
                 label={gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
                 disabled={!canQuote}
                 onPress={handleQuote}

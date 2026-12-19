@@ -43,7 +43,8 @@ export function useRecentComposerPhoto(enabled: boolean): {
       try {
         const found = await native.latestScreenshot(RECENT_PHOTO_WINDOW_MS);
         if (cancelled) return;
-        if (!found?.thumbnailUri) {
+        const thumbnailUri = found?.thumbnailUri;
+        if (!thumbnailUri) {
           // Once surfaced, keep the suggestion until it is used, dismissed, or replaced.
           return;
         }
@@ -52,7 +53,7 @@ export function useRecentComposerPhoto(enabled: boolean): {
             ? current
             : {
                 id: found.id,
-                thumbnailUri: found.thumbnailUri,
+                thumbnailUri,
                 filename: "recent-photo.jpg",
               },
         );
