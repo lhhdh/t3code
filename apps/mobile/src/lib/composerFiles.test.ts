@@ -234,16 +234,17 @@ describe("composer file attachments", () => {
     );
 
     it("captures a camera photo through the same attachment pipeline", async () => {
-      mocks.requestCameraPermission.mockResolvedValue({ granted: true });
       mocks.captureMedia.mockResolvedValue({
         canceled: false,
         assets: [{ ...photo, uri: "file:///camera/photo.heic" }],
       });
 
-      const result = await pickComposerMedia({ existingCount: 0, source: "camera" });
+      const result = await pickComposerMedia({
+        existingCount: 0,
+        source: { captureMedia: mocks.captureMedia },
+      });
 
-      expect(mocks.requestCameraPermission).toHaveBeenCalledOnce();
-      expect(mocks.captureMedia).toHaveBeenCalledWith(expect.objectContaining({ base64: false }));
+      expect(mocks.captureMedia).toHaveBeenCalledWith(0);
       expect(mocks.pickMedia).not.toHaveBeenCalled();
       expect(result.error).toBeNull();
       expect(result.attachments).toHaveLength(1);
@@ -252,14 +253,15 @@ describe("composer file attachments", () => {
       );
     });
 
-    it("does not open the camera when permission is denied", async () => {
-      mocks.requestCameraPermission.mockResolvedValue({ granted: false });
+    it("returns no attachments when the camera capture is canceled", async () => {
+      mocks.captureMedia.mockResolvedValue({ canceled: true, assets: [] });
 
-      const result = await pickComposerMedia({ existingCount: 0, source: "camera" });
-
-      expect(mocks.captureMedia).not.toHaveBeenCalled();
+      const result = await pickComposerMedia({
+        existingCount: 0,
+        source: { captureMedia: mocks.captureMedia },
+      });
       expect(result.attachments).toEqual([]);
-      expect(result.error).not.toBeNull();
+      expect(result.error).toBeNull();
     });
 
     it.each([{ extension: "png", mimeType: "image/png", base64: "iVBORw0KGgo=" }])(
@@ -293,7 +295,7 @@ describe("composer file attachments", () => {
     );
   });
 
-  describe("photo library videos", () => {
+  describe("composer videos", () => {
     const image: ImagePickerAsset = {
       uri: "file:///picker/photo.png",
       type: "image",
@@ -317,6 +319,24 @@ describe("composer file attachments", () => {
       width: 1920,
       height: 1080,
     };
+
+    it("passes the upload limit to the camera and keeps the clip before removing the capture", async () => {
+      mocks.pickMedia.mockResolvedValue({ canceled: false, assets: [video] });
+      mocks.size.mockReturnValue(video.fileSize);
+
+      const result = await pickComposerMedia({
+        existingCount: 0,
+        source: { captureMedia: mocks.pickMedia },
+        maxVideoBytes: 25 * 1024 * 1024,
+      });
+
+      expect(mocks.pickMedia).toHaveBeenCalledWith(25 * 1024 * 1024);
+      expect(result.attachments).toMatchObject([
+        { type: "file", fileUri: `${STORED}-clip.mov`, sizeBytes: video.fileSize },
+      ]);
+      expect(mocks.copy).toHaveBeenCalledBefore(mocks.delete);
+      expect(mocks.delete).toHaveBeenCalledWith(video.uri);
+    });
 
     it("retains mixed photos and videos, keeping video bytes in durable file storage", async () => {
       mocks.pickMedia.mockResolvedValue({ canceled: false, assets: [image, video] });

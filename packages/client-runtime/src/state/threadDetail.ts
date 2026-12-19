@@ -4,10 +4,14 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+import { runAtomCommand } from "./runtime.ts";
+import type { createThreadEnvironmentAtoms } from "./threadCommands.ts";
 import { sameData } from "./sameData.ts";
 
 import {
+  canForkFromRun,
+  canForkProjectedAssistantItem,
   deriveThreadQueueWorkflowState,
   getUserQueuedThreadRuns,
   resolveActiveThreadRun,
@@ -49,6 +53,7 @@ const EMPTY_VISIBLE_TURN_ITEMS: OrchestrationV2ThreadProjection["visibleTurnItem
 const EMPTY_THREAD_STRUCTURE_TURN_ITEMS: ReadonlyArray<ThreadStructureVisibleTurnItem> =
   Object.freeze([]);
 const EMPTY_CHECKPOINT_SUMMARIES: ReadonlyArray<ThreadCheckpointSummary> = Object.freeze([]);
+const NO_FORK = Atom.make(null);
 
 /**
  * Changes when the agent may have changed the workspace, so file views and host images refresh.
@@ -629,6 +634,49 @@ export function createEnvironmentThreadDetailAtoms<E>(
     ),
   );
 
+  const latestForkTargetAtomFamily = Atom.family((key: string) => {
+    const { environmentId, threadId } = parseThreadKey(key);
+    return Atom.make((get) => {
+      const projectedItem = get(quietVisibleTurnItemsAtomFamily(key)).findLast(
+        ({ item }) => item.type === "assistant_message" && item.status === "completed",
+      );
+      // A jump can leave an older reply on screen with newer history still missing above the seam.
+      const history = get(historyAtomFamily(key));
+      const gap = history.gaps?.at(-1);
+      if (!projectedItem || (gap && projectedItem.item.ordinal < gap.ordinal)) {
+        const cursor = gap?.cursor ?? (history.hasMoreHistory ? history.historyCursor : null);
+        return cursor
+          ? {
+              cursor,
+              environmentId,
+              input: { threadId, ...(gap ? { gapSeamItemId: gap.seamItemId } : {}) },
+            }
+          : null;
+      }
+      if (projectedItem.item.runId === null) return null;
+      // An inherited reply belongs to the original thread, including its provider session.
+      const { sourceThreadId, item } = projectedItem;
+      const source = get(
+        quietThreadAtomFamily(threadKey({ environmentId, threadId: sourceThreadId })),
+      )?.projection;
+      const provider = source?.providerThreads.find(
+        (thread) => thread.id === item.providerThreadId,
+      );
+      const capabilities = source?.providerSessions.find(
+        (session) => session.id === provider?.providerSessionId,
+      )?.capabilities;
+      const run = source?.runs.find((candidate) => candidate.id === item.runId);
+      if (run && !canForkFromRun(run)) return null;
+      return canForkProjectedAssistantItem({ projectedItem, capabilities })
+        ? { sourceThreadId, runId: projectedItem.item.runId }
+        : null;
+    }).pipe(
+      Atom.withEquality(sameData),
+      Atom.setIdleTTL(0),
+      Atom.withLabel(`environment-latest-fork-target:${key}`),
+    );
+  });
+
   const workspaceMutationIdAtomFamily = Atom.family((key: string) =>
     Atom.make((get) =>
       deriveWorkspaceMutationId(
@@ -665,5 +713,23 @@ export function createEnvironmentThreadDetailAtoms<E>(
     sequenceAtom: (ref: ScopedThreadRef) => sequenceAtomFamily(threadKey(ref)),
     errorAtom: (ref: ScopedThreadRef) => errorAtomFamily(threadKey(ref)),
     historyAtom: (ref: ScopedThreadRef) => historyAtomFamily(threadKey(ref)),
+    latestForkTargetAtom: (ref: ScopedThreadRef | null) =>
+      ref === null ? NO_FORK : latestForkTargetAtomFamily(threadKey(ref)),
   };
+}
+
+export async function resolveLatestForkTarget(
+  registry: AtomRegistry.AtomRegistry,
+  atom: ReturnType<ReturnType<typeof createEnvironmentThreadDetailAtoms>["latestForkTargetAtom"]>,
+  loadEarlier: ReturnType<typeof createThreadEnvironmentAtoms>["loadEarlierHistory"],
+) {
+  let target = registry.get(atom);
+  while (target?.cursor !== undefined) {
+    const { cursor, environmentId, input } = target;
+    const result = await runAtomCommand(registry, loadEarlier, { environmentId, input });
+    if (result._tag !== "Success" || result.value._tag !== "loaded") return null;
+    target = registry.get(atom);
+    if (target?.cursor === cursor) return null;
+  }
+  return target;
 }

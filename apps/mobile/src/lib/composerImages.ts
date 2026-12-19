@@ -453,15 +453,15 @@ async function loadImagePicker() {
 
 export type ComposerMediaSource =
   | "library"
-  | { readonly takePhoto: () => Promise<ImagePickerResult | null> };
+  | { readonly captureMedia: (maxVideoBytes: number) => Promise<ImagePickerResult | null> };
 
-export async function removeTemporaryPhoto(uri: string) {
+export async function removeTemporaryCapture(uri: string) {
   try {
     const { File } = await import("expo-file-system");
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch (error) {
-    console.warn("[composer-attachments] could not remove temporary photo", error);
+    console.warn("[composer-attachments] could not remove temporary capture", error);
   }
 }
 
@@ -504,7 +504,7 @@ export async function pickComposerMedia(input: {
   let result: ImagePickerResult | null;
   try {
     if (source !== "library") {
-      result = await source.takePhoto();
+      result = await source.captureMedia(clampFileAttachmentUploadBytes(input.maxVideoBytes ?? 0));
     } else {
       const imagePicker = await loadImagePicker();
       result = await imagePicker.launchImageLibraryAsync({
@@ -535,7 +535,7 @@ export async function pickComposerMedia(input: {
     return await prepareComposerMedia(result.assets, remainingSlots, input.maxVideoBytes);
   } finally {
     if (source !== "library") {
-      for (const asset of result.assets) await removeTemporaryPhoto(asset.uri);
+      for (const asset of result.assets) await removeTemporaryCapture(asset.uri);
     }
   }
 }
@@ -647,7 +647,7 @@ async function prepareComposerMedia(
     } catch (cause) {
       error = errorDisplayMessage(cause, m) ?? m(msg`Failed to read '${{ name }}'.`);
     } finally {
-      if (image.uri !== asset.uri) await removeTemporaryPhoto(image.uri);
+      if (image.uri !== asset.uri) await removeTemporaryCapture(image.uri);
     }
   }
 
