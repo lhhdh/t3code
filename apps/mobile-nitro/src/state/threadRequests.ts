@@ -6,6 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/pending-user-input";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
+  appendUnsentAnswers,
   declinePendingApprovals,
   onThreadRequestsResolved,
   pruneResolvedUserInputDrafts,
@@ -14,6 +15,7 @@ import {
   type ThreadPendingApproval,
   type ThreadPendingUserInput,
   type ThreadUserInputQuestion,
+  unsentCustomAnswers,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
 import type {
@@ -24,6 +26,8 @@ import type {
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
+import { queueComposerDraft } from "../features/thread/Composer.tsx";
+import { readComposerDraft, waitForComposerDraftsLoaded } from "./composerDrafts.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { environmentThreadDetails, threadEnvironment } from "./threads.ts";
 
@@ -40,8 +44,20 @@ export const respondingRequestsAtom = Atom.make<Readonly<Record<string, true>>>(
 );
 
 // Another device, an interrupt or the turn ending can resolve a request; its drafts go with it.
-onThreadRequestsResolved(({ environmentId, threadId, pendingRequestIds }) => {
+// Stop or expiry sent nothing, so typed answers move to the thread's composer first.
+onThreadRequestsResolved(({ environmentId, threadId, pendingRequestIds, unansweredRequestIds }) => {
   const drafts = appAtomRegistry.get(userInputDraftsAtom);
+  const unsentAnswers = unsentCustomAnswers(drafts, environmentId, threadId, unansweredRequestIds);
+  if (unsentAnswers.length > 0) {
+    void waitForComposerDraftsLoaded().then(() => {
+      const text = readComposerDraft(`${environmentId}:${threadId}`).text;
+      queueComposerDraft(
+        { environmentId, threadId },
+        appendUnsentAnswers(text, unsentAnswers),
+        "append",
+      );
+    });
+  }
   const pruned = pruneResolvedUserInputDrafts(drafts, environmentId, threadId, pendingRequestIds);
   if (pruned !== drafts) appAtomRegistry.set(userInputDraftsAtom, pruned);
 });
