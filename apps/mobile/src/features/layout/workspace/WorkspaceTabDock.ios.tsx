@@ -6,7 +6,7 @@ import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 
-type ComposeAction = "compose" | "project" | "settings";
+type ComposeAction = "compose" | "project";
 
 const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
@@ -25,7 +25,7 @@ const NativeSidebarTabBar = requireNativeView<
 /**
  * Fork: the bar carries no tabs, so only its compose button draws — in the same
  * native glass style and corner position as before the tab items were removed.
- * Long-pressing it opens New chat / Select project / Settings.
+ * Long-pressing it opens New chat / Select project.
  */
 export function WorkspaceTabDock(_props: { readonly placement: "column" | "window" }) {
   const workspace = useWorkspaceTabs()!;
@@ -60,12 +60,6 @@ export function WorkspaceTabDock(_props: { readonly placement: "column" | "windo
           switch (nativeEvent.action) {
             case "project":
               rootNavigation("NewTaskProject").dispatch(StackActions.push("NewTaskProject", {}));
-              break;
-            case "settings":
-              // A standalone page pushes over the workspace like a chat, keeping native Back.
-              rootNavigation("Settings").dispatch(
-                StackActions.push("Settings", { standalone: true }),
-              );
               break;
             default:
               compose.onPress();

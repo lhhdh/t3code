@@ -114,9 +114,6 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate, UIContextMenuIntera
       UIAction(title: "Select project", image: UIImage(systemName: "folder")) { [weak self] _ in
         self?.onComposeAction(["action": "project"])
       },
-      UIAction(title: "Settings", image: UIImage(systemName: "gearshape")) { [weak self] _ in
-        self?.onComposeAction(["action": "settings"])
-      },
     ])
   }
 

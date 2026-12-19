@@ -5,7 +5,7 @@ import { WORKSPACE_TAB_LABELS, useEnabledNavigationTabs } from "./navigation-tab
 import { WorkspaceExtraTab } from "./WorkspaceExtraTab";
 import { WorkspaceSettingsList } from "../../settings/SettingsRouteScreen";
 import { WorkspaceSectionToolbar } from "./WorkspaceSectionToolbar";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, StackActions, useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { use } from "react";
 import { View, useWindowDimensions } from "react-native";
@@ -208,7 +208,13 @@ function WorkspaceRootContent() {
         ) : null}
         {enabled.length === 0 && !settingsOpen ? null : settingsOpen ||
           workspaceUsesColumns(state.selectedTab) ? (
-          <WorkspaceToolbar sidebar={sidebarNavigation} onNewTask={startNewTask} />
+          <WorkspaceToolbar
+            sidebar={sidebarNavigation}
+            onNewTask={startNewTask}
+            onOpenSettings={() =>
+              navigation.dispatch(StackActions.push("Settings", { standalone: true }))
+            }
+          />
         ) : (
           <WorkspaceSectionToolbar onNewTask={startNewTask} showCompose={false} />
         )}

@@ -36,6 +36,8 @@ export function WorkspaceToolbar(props: {
   readonly sidebar?: boolean;
   /** Draws the Settings scope and search even when Settings is a pushed card, not the tab. */
   readonly settings?: boolean;
+  /** Opens Settings from the trailing header button on the phone thread list. */
+  readonly onOpenSettings?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -57,6 +59,11 @@ export function WorkspaceToolbar(props: {
   const searchRef = useRef<SearchBarCommands>(null);
   const settingsMenu = useSettingsEnvironmentMenu();
   const settingsOpen = props.settings ?? workspace.settingsOpen;
+  const phoneThreadsHeader =
+    deviceType === "phone" &&
+    !settingsOpen &&
+    workspace.state.selectedTab === "threads" &&
+    !props.sidebar;
   // The Settings list takes the selected tab's place, so search follows it.
   const selectedTab = settingsOpen ? "settings" : workspace.state.selectedTab;
   const tab = workspace.state.tabs[selectedTab];
@@ -174,6 +181,7 @@ export function WorkspaceToolbar(props: {
           // Without Liquid Glass, Settings keeps its search field out instead of a search button,
           // which would take the header's trailing items from the scope filter.
           headerSearchBarOptions:
+            !phoneThreadsHeader &&
             (NATIVE_LIQUID_GLASS_SUPPORTED || tab.searchMode !== "resting" || settingsOpen) &&
             searchVisible
               ? {
@@ -222,7 +230,7 @@ export function WorkspaceToolbar(props: {
         <Toolbar placement="right">
           {searchButton}
           {nativeToolbarCompose && foldedSearch ? <Toolbar.Spacer width={8} /> : null}
-          {selectedTab === "threads" && searchHistory.menu
+          {selectedTab === "threads" && searchHistory.menu && !phoneThreadsHeader
             ? createNativeHeaderMenu(searchHistory.menu)
             : null}
           {composeButton}
@@ -237,7 +245,15 @@ export function WorkspaceToolbar(props: {
               onPress={compose.onPress}
             />
           )}
-          {NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
+          {phoneThreadsHeader && props.onOpenSettings ? (
+            <Toolbar.Button
+              identifier="workspace-settings"
+              accessibilityLabel={gt`Settings`}
+              icon="gearshape"
+              onPress={props.onOpenSettings}
+            />
+          ) : null}
+          {NATIVE_LIQUID_GLASS_SUPPORTED || phoneThreadsHeader ? null : (
             <Toolbar.Button
               accessibilityLabel={searchLabel}
               icon="magnifyingglass"
