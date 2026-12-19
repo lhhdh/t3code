@@ -1162,8 +1162,9 @@ function ThreadDetailBody(
     const overlay = measure(composerOverlayRef);
     if (overlay === null) return;
     const row = measure(composerRowRef);
+    const rowHeight = composerRowHeight.get();
     contentInsetEndAdjustment.set(
-      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
+      overlay.height + (row === null || rowHeight <= 0 ? 0 : rowHeight - row.height),
     );
   };
   useAnimatedReaction(
@@ -1206,7 +1207,10 @@ function ThreadDetailBody(
   const usageLimitsOpen = usageLimitsReport !== null && activeUserInputRequestId === null;
   const [usageLimitsLayout, setUsageLimitsLayout] = useState({ overlay: 0, panel: 0 });
   const handleComposerOverlayLayout = (event: LayoutChangeEvent) => {
-    if (!questionInFlow) scheduleOnUI(measureComposerOverlay);
+    if (!questionInFlow) {
+      contentInsetEndAdjustment.set(event.nativeEvent.layout.height);
+      scheduleOnUI(measureComposerOverlay);
+    }
     if (!usageLimitsOpen) return;
     const overlay = event.nativeEvent.layout.height;
     setUsageLimitsLayout((current) =>

@@ -529,6 +529,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     () => compactEditor.rowHeight.get(),
     (height) => rowHeight?.set(height),
   );
+  useEffect(() => {
+    if (rowHeight) rowHeight.set(compactEditor.rowHeight.value);
+  }, [rowHeight, compactEditor.rowHeight]);
   const hasEditingAttachments =
     queuedEditAttachments.length > 0 || stripAttachments.length > 0 || pendingNativeImageCount > 0;
   const attachmentBlockReason = composerAttachmentUploadBlockReason(
