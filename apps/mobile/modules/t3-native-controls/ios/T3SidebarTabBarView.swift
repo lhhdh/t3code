@@ -111,8 +111,8 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate, UIContextMenuIntera
       UIAction(title: "New chat", image: UIImage(systemName: "square.and.pencil")) { [weak self] _ in
         self?.onComposeAction(["action": "compose"])
       },
-      UIAction(title: "New folder", image: UIImage(systemName: "folder.badge.plus")) { [weak self] _ in
-        self?.onComposeAction(["action": "folder"])
+      UIAction(title: "Select project", image: UIImage(systemName: "folder")) { [weak self] _ in
+        self?.onComposeAction(["action": "project"])
       },
       UIAction(title: "Settings", image: UIImage(systemName: "gearshape")) { [weak self] _ in
         self?.onComposeAction(["action": "settings"])
