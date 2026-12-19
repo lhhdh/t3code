@@ -64,10 +64,12 @@ import {
 } from "../../lib/layout";
 import type { ThreadListFilters } from "../../persistence/mobile-preferences";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { useProjects } from "../../state/entities";
+import { useProjects, useServerConfigs } from "../../state/entities";
+import { projectEnvironment } from "../../state/projects";
 import { environmentThreadShells } from "../../state/threads";
 import { withKnownPullRequestSummary } from "../../state/use-thread-pr";
 import { mobilePreferencesAtom } from "../../state/preferences";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { workspaceConnections } from "../../state/workspace";
 import {
   DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS,
@@ -101,6 +103,7 @@ import {
   newTaskDestination,
   newTaskFilteredProject,
   newTaskListEnvironmentId,
+  resolveNewTaskScratchOption,
 } from "../threads/new-task-project-selection";
 import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
 import { PaneContext } from "../../components/ui/Pane";
@@ -613,6 +616,9 @@ function AdaptiveWorkspaceLayoutContent(
     handleSelectDetail({ name: "Thread", params });
 
   const projects = useProjects();
+  const serverConfigs = useServerConfigs();
+  const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
+  const scratchStartInFlightRef = useRef(false);
   const compactAndroidSettings =
     Platform.OS === "android" && androidSettingsOpen && !layout.usesSplitView;
   // Reads the open page when pressed, so the layout context doesn't change on every navigation.
@@ -643,42 +649,79 @@ function AdaptiveWorkspaceLayoutContent(
     const listFilters = saved?.threadListFilters;
     const environments = appAtomRegistry.get(workspaceConnections.environmentsAtom);
     const listEnvironmentId = newTaskListEnvironmentId(listFilters?.environmentId, environments);
-    const filteredScope = resolveHomeProjectFilterScope(
-      buildHomeProjectScopes({ projects, environmentId: listEnvironmentId, projectGroupingMode }),
-      projects,
-      { selectedProjectKey: listFilters?.projectKey ?? null, projectGroupingMode },
-    );
     const connectedEnvironmentIds = new Set(
       environments
         .filter((environment) => environment.connectionState === "connected")
         .map((environment) => environment.environmentId),
     );
-    const destination = newTaskDestination({
-      projects,
-      requestId: uuidv4(),
-      useLastProject: saved?.useLastProjectForNewThreads,
-      currentProject: environmentId && projectId ? { environmentId, projectId } : undefined,
-      filteredProject: filteredScope
-        ? newTaskFilteredProject(
-            filteredScope,
-            listEnvironmentId,
-            connectedEnvironmentIds,
-            saved?.lastThreadProject,
-          )
-        : undefined,
-      lastProject: saved?.lastThreadProject,
+    const openProjectNewTask = () => {
+      const filteredScope = resolveHomeProjectFilterScope(
+        buildHomeProjectScopes({ projects, environmentId: listEnvironmentId, projectGroupingMode }),
+        projects,
+        { selectedProjectKey: listFilters?.projectKey ?? null, projectGroupingMode },
+      );
+      const destination = newTaskDestination({
+        projects,
+        requestId: uuidv4(),
+        useLastProject: saved?.useLastProjectForNewThreads,
+        currentProject: environmentId && projectId ? { environmentId, projectId } : undefined,
+        filteredProject: filteredScope
+          ? newTaskFilteredProject(
+              filteredScope,
+              listEnvironmentId,
+              connectedEnvironmentIds,
+              saved?.lastThreadProject,
+            )
+          : undefined,
+        lastProject: saved?.lastThreadProject,
+      });
+      // Without a project the draft would only push the picker over itself a frame later; open it directly.
+      if (destination.draft.projectId === undefined) {
+        navigation.dispatch(CommonActions.navigate("NewTaskProject"));
+        return;
+      }
+      // Starting over from a thread must release its keyboard before the new draft card
+      // presents its own; otherwise both input views animate through the same transition.
+      if (Platform.OS === "ios") {
+        void KeyboardController.dismiss({ animated: false });
+      }
+      handleSelectThreadRoute(destination);
+    };
+    const scratchOption = resolveNewTaskScratchOption({
+      environments,
+      serverConfigs,
+      selectedEnvironmentId: environmentId ? EnvironmentId.make(environmentId) : listEnvironmentId,
     });
-    // Without a project the draft would only push the picker over itself a frame later; open it directly.
-    if (destination.draft.projectId === undefined) {
-      navigation.dispatch(CommonActions.navigate("NewTaskProject"));
+    if (scratchOption?.ready === true) {
+      if (scratchStartInFlightRef.current) return;
+      scratchStartInFlightRef.current = true;
+      const requestId = uuidv4();
+      void openScratch({ environmentId: scratchOption.environmentId, input: {} }).then(
+        (result) => {
+          scratchStartInFlightRef.current = false;
+          if (result._tag === "Failure") {
+            openProjectNewTask();
+            return;
+          }
+          if (Platform.OS === "ios") {
+            void KeyboardController.dismiss({ animated: false });
+          }
+          handleSelectThreadRoute({
+            draft: {
+              requestId,
+              environmentId: String(result.value.environmentId),
+              projectId: String(result.value.id),
+            },
+          });
+        },
+        () => {
+          scratchStartInFlightRef.current = false;
+          openProjectNewTask();
+        },
+      );
       return;
     }
-    // Starting over from a thread must release its keyboard before the new draft card
-    // presents its own; otherwise both input views animate through the same transition.
-    if (Platform.OS === "ios") {
-      void KeyboardController.dismiss({ animated: false });
-    }
-    handleSelectThreadRoute(destination);
+    openProjectNewTask();
   };
 
   useHardwareKeyboardCommand("newTask", () => {
