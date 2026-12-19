@@ -665,6 +665,7 @@ export function Composer(props: {
     usageLimits: local.offersUsageLimits,
     codexFeedback: local.codexFeedback && !redirectsApproval,
     freshSession: local.offersFreshSession && !redirectsApproval,
+    fork: false,
   });
   const presentation = resolveComposerSendPresentation(
     {
