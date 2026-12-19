@@ -104,6 +104,7 @@ import { useSelectedThreadRequests } from "../../state/use-selected-thread-reque
 import { useSelectedThreadWorktree } from "../../state/use-selected-thread-worktree";
 import { useMissingWorkspace } from "./useThreadWorkspace";
 import { useThreadComposerState } from "../../state/use-thread-composer-state";
+import { useAutoUpdateThreadTitle } from "./useAutoUpdateThreadTitle";
 import { resolveMergeBackTargetThreadId } from "@t3tools/client-runtime/state/thread-relationships";
 import { resolveProjectDisplayTitle } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -711,6 +712,9 @@ function ThreadRouteContent(
   const composer = useThreadComposerState({
     startSideChat,
     workspaceMissing: missingWorkspace !== null,
+  });
+  useAutoUpdateThreadTitle({
+    busy: composer.activeWorkStartedAt !== null || composer.isCompacting,
   });
   const gitState = useSelectedThreadGitState();
   const gitActions = useSelectedThreadGitActions();

@@ -256,6 +256,28 @@ export function NewThreadSettingsSection() {
   );
 }
 
+export function ThreadTitleSettingsSection() {
+  const gt = useGT();
+  const savePreferences = useAtomCommand(saveMobilePreferences);
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const autoUpdate =
+    AsyncResult.isSuccess(preferences) && preferences.value.autoUpdateThreadTitles !== false;
+
+  return (
+    <SettingsSection title={gt`Thread titles`}>
+      <SettingsSwitchRow
+        icon="text.bubble"
+        label={gt`Auto-update titles`}
+        subtitle={gt`Regenerate a thread title after 5 user messages, or after 60 minutes with new messages. Manual renames stay; failures retry after 30 minutes. This device only.`}
+        value={autoUpdate}
+        onValueChange={(value) => {
+          void savePreferences({ autoUpdateThreadTitles: value });
+        }}
+      />
+    </SettingsSection>
+  );
+}
+
 type MachineBetaSetting = "linkedEnvironmentsEnabled" | "fastWorktreeCheckout";
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
