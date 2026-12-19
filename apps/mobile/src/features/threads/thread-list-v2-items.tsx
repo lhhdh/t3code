@@ -1249,13 +1249,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   );
   const titleMenuItems = useMemo<MenuAction[]>(
     () => [
-      ...buildThreadTitleRegenerationMenuItems(
-        {
-          supported: props.titleRegenerationSupported,
-          isRegenerating: isRegeneratingTitle,
-        },
-        m,
-      ),
       ...(thread.latestRun?.completedAt != null && threadCanArchive(thread.runtime)
         ? [{ id: "mark-unread", title: gt`Mark unread`, image: "envelope.badge" }]
         : []),
@@ -1270,15 +1263,18 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           ]
         : []),
     ],
-    [
-      canTurnIntoProject,
-      gt,
-      m,
-      props.titleRegenerationSupported,
-      thread.latestRun,
-      thread.runtime,
-      isRegeneratingTitle,
-    ],
+    [canTurnIntoProject, gt, thread.latestRun, thread.runtime],
+  );
+  const titleRegenerationMenuItems = useMemo<MenuAction[]>(
+    () =>
+      buildThreadTitleRegenerationMenuItems(
+        {
+          supported: props.titleRegenerationSupported,
+          isRegenerating: isRegeneratingTitle,
+        },
+        m,
+      ),
+    [isRegeneratingTitle, m, props.titleRegenerationSupported],
   );
   const menuActions = useMemo<MenuAction[]>(() => {
     const nested = Platform.OS === "ios";
@@ -1287,8 +1283,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       title: m(action.title),
     });
     const direct: MenuAction[] = [
-      // Renaming is the one action reached often enough to keep off the More submenu.
+      // Renaming and title regeneration are reached often enough to keep off the More submenu.
       renameMenuItem,
+      ...titleRegenerationMenuItems,
       ...(thread.branch
         ? [
             {
@@ -1428,6 +1425,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     renameMenuItem,
     swipeActions.secondary,
     thread.branch,
+    titleRegenerationMenuItems,
     titleMenuItems,
   ]);
   const handleMenuAction = useCallback(
