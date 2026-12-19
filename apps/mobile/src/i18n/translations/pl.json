@@ -14599,5 +14599,15 @@
   "1ab119761e56e578": "Ustawia zarówno jasny, jak i ciemny wygląd",
   "24acaf6376f08666": ["Motyw ", ["theme"]],
   "fc81bc22e1922b68": ["Wygląd ", ["mode"]],
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
+  "b4761d662bed1fc9": "Nie można utworzyć forka z ostatniej odpowiedzi.",
+  "1d693f240f41851d": "Cytuj",
+  "56ef974c72b05473": "Zrób zdjęcie",
+  "d6515e16e908a762": "Zrób zdjęcie lub nagraj film",
+  "48a6fa34da982072": "Aby nagrywać filmy z dźwiękiem, zezwól na dostęp do mikrofonu w ustawieniach.",
+  "140118abcfb24271": "Nagrywanie wideo",
+  "f18e7c514079a1a3": "Stuknij, aby zrobić zdjęcie, lub przytrzymaj, aby nagrać film z dźwiękiem",
+  "551ac50634a4b00e": "Nagraj wideo",
+  "3191668c53a48a74": "Zatrzymaj nagrywanie wideo",
+  "18617c48ad63b6fb": "Forkuj z ostatniej odpowiedzi"
 }

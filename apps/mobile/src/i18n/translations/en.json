@@ -13331,5 +13331,15 @@
   "1ab119761e56e578": "Sets both light and dark appearances",
   "24acaf6376f08666": [["theme"], " theme"],
   "fc81bc22e1922b68": [["mode"], " appearance"],
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
+  "b4761d662bed1fc9": "Cannot fork from the last response.",
+  "1d693f240f41851d": "Quote",
+  "56ef974c72b05473": "Take Photo",
+  "d6515e16e908a762": "Take Photo or Video",
+  "48a6fa34da982072": "Allow microphone access in Settings to record video with sound.",
+  "140118abcfb24271": "Recording video",
+  "f18e7c514079a1a3": "Tap for a photo or hold to record video with sound",
+  "551ac50634a4b00e": "Record video",
+  "3191668c53a48a74": "Stop recording video",
+  "18617c48ad63b6fb": "Fork from the last response"
 }

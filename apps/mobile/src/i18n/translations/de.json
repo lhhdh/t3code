@@ -13584,5 +13584,15 @@
   "1ab119761e56e578": "Legt helle und dunkle Darstellung fest",
   "24acaf6376f08666": ["Design ", ["theme"]],
   "fc81bc22e1922b68": ["Darstellung ", ["mode"]],
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
+  "b4761d662bed1fc9": "Ab der letzten Antwort kann kein Fork erstellt werden.",
+  "1d693f240f41851d": "Zitieren",
+  "56ef974c72b05473": "Foto aufnehmen",
+  "d6515e16e908a762": "Foto oder Video aufnehmen",
+  "48a6fa34da982072": "Erlaube in den Einstellungen den Mikrofonzugriff, um Videos mit Ton aufzunehmen.",
+  "140118abcfb24271": "Videoaufnahme läuft",
+  "f18e7c514079a1a3": "Für ein Foto tippen oder für ein Video mit Ton gedrückt halten",
+  "551ac50634a4b00e": "Video aufnehmen",
+  "3191668c53a48a74": "Videoaufnahme beenden",
+  "18617c48ad63b6fb": "Ab der letzten Antwort forken"
 }

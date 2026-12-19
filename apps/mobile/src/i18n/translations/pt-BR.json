@@ -13534,5 +13534,15 @@
   "1ab119761e56e578": "Define as aparências clara e escura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem."
+  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
+  "b4761d662bed1fc9": "Não é possível criar um fork a partir da última resposta.",
+  "1d693f240f41851d": "Citar",
+  "56ef974c72b05473": "Tirar foto",
+  "d6515e16e908a762": "Tirar foto ou gravar vídeo",
+  "48a6fa34da982072": "Permita o acesso ao microfone nos ajustes para gravar vídeos com som.",
+  "140118abcfb24271": "Gravando vídeo",
+  "f18e7c514079a1a3": "Toque para tirar uma foto ou mantenha pressionado para gravar um vídeo com som",
+  "551ac50634a4b00e": "Gravar vídeo",
+  "3191668c53a48a74": "Parar de gravar vídeo",
+  "18617c48ad63b6fb": "Criar fork a partir da última resposta"
 }
