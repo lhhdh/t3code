@@ -103,13 +103,12 @@ function parseToken(stored: string): Omit<SidebarRowToken, "key"> | null {
   };
 }
 
-/** Mobile's thread list keeps its two-line look until someone edits the layout. */
+/** Mobile's thread list keeps the time and provider logo on the title line; the metadata line only shows when it has something. */
 export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
-  top: ["projectIcon", "title:wrap", "time"],
+  top: ["projectIcon", "title:wrap", "time", "agents"],
   middle: [],
-  bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
+  bottom: ["environment:wide", "spacer", "pullRequest"],
   hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
-  keep: ["middle", "bottom"],
 };
 
 export function resolveSidebarRowLayout(

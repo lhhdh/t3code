@@ -18,6 +18,13 @@ const LINES = ["top", "middle", "bottom", "hidden"] as const;
 const VISIBLE_LINES = ["top", "middle", "bottom"] as const;
 
 describe("stored thread row layouts", () => {
+  it("keeps the mobile time before the provider logo on the title line", () => {
+    const layout = resolveSidebarRowLayout({}, MOBILE_DEFAULT_STORED_LAYOUT);
+    expect(ids(layout.top)).toEqual(["projectIcon", "title", "time", "agents"]);
+    expect(layout.keepLines).toEqual([]);
+    expect(ids(layout.bottom)).toEqual(["environment", "spacer", "pullRequest"]);
+  });
+
   it.each([
     {
       name: "unknown ids, junk, and bad forms",
