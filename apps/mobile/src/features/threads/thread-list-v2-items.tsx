@@ -2382,11 +2382,7 @@ export function ThreadRowLines(props: {
         return (
           <View key={line}>
             <View
-              className={cn(
-                "flex-row gap-2",
-                visibleIndex > 0 && "mt-1",
-                isTitleLine ? "items-start" : "items-center",
-              )}
+              className={cn("flex-row gap-2", visibleIndex > 0 && "mt-1", "items-center")}
               style={{
                 // A kept line holds its height even when it has nothing to show.
                 minHeight: isTitleLine ? metrics.titleLineHeight : metrics.metadataLineHeight,
